@@ -1,6 +1,8 @@
 // Erzeugt von tools/musik.py. Zeiten in Sekunden.
 // a, b: Nach dem ersten Durchlauf springt die Musik von b zurück nach a.
 export const LOOPS = {"wiese": {"a": 12.22906, "b": 54.97154}, "winter": {"a": 7.60367, "b": 55.44569}, "sommer": {"a": 6.97619, "b": 66.22504}, "fruehling": {"a": 12.44558, "b": 55.64446}, "herbst": {"a": 14.49167, "b": 52.88515}, "halloween": {"a": 11.83177, "b": 54.17231}};
+// Schnurren: Schleife zwischen a und b
+export const HUM = {"schnurren": {"a": 0.1, "b": 8.29265}, "schlaf": {"a": 0.1, "b": 5.63365}};
 // Pfotentakt: Tempo, Zeitpunkt des ersten Achtels, Anschlagstärke (0–9) und Bahn nach Tonhöhe (0 = hoch) je Achtel
 export const PAWACT = { bpm: 101.84, start: 0.063,
   strength: '827543461438964625477549761306767502438464169876130331372274424253643475661448953745569786145466772444277827773676234518767655969566688055555353661355847522447486233574226654546524753575245464752554550990',

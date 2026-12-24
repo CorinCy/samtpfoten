@@ -39,7 +39,7 @@ export const load = (names) => Promise.all(names.map((n) => img(n).done));
 
 /* ---------- Umgebung ---------- */
 // Diese Stücke haben ein verschneites Gegenstück unter assets/welt/schnee/
-export const SNOWY = ['brunnen', 'teich', 'tor', 'tafel', 'buehne', 'laterne', 'zaun', 'bank', 'stein', 'beet', 'stumpf', 'wegweiser', 'laube', 'katzenhaus', 'fass', 'kiste', 'laden'];
+export const SNOWY = ['brunnen', 'teich', 'tor', 'tafel', 'buehne', 'laterne', 'zaun', 'bank', 'stein', 'beet', 'stumpf', 'wegweiser', 'laube', 'katzenhaus', 'fass', 'kiste', 'laden', 'brett'];
 /** Umgebungsbild am Standpunkt (0, 0) zeichnen */
 export function prop(g, name, s = 1) {
   const b = img(`welt/${name}`).bmp, [w, h, ox, oy] = WELT[name];

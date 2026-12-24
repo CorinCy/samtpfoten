@@ -1,4 +1,4 @@
-import { BOND_STEPS, SHOP, STARTER } from './data.js';
+import { BOND_STEPS, CAT, FEST, REFUND, SHOP, STARTER, festDays } from './data.js';
 
 const KEY = 'samtpfoten-save-v1';
 export const DAILY = 300;
@@ -6,6 +6,7 @@ export const DAILY = 300;
 export const newState = () => ({
   v: 1, hero: null, coins: 1000, cats: { [STARTER]: { n: 1, bond: 0 } }, companion: STARTER,
   pity: {}, pulls: 0, lastDaily: '', best: {}, takt: 0, stars: {}, hard: false, team: [], resort: { items: [['korb', 1, 2], ['napf', 4, 3]], store: {}, guests: [], day: '', taps: 0 }, theme: 'auto', sound: true, music: true, gift: '', wear: [],
+  fest: '', tickets: 0, gotTickets: [], news: [], scout: null,
 });
 
 /** Ältere Stände: Kleidung und Farblisten haben sich geändert */
@@ -40,6 +41,33 @@ export function claimDaily(state, now) {
   state.lastDaily = dayKey(now);
   state.coins += DAILY;
   return DAILY;
+}
+
+/** Festtage: täglich Pawli extra, dazu einmal ein Pfotenticket. Liefert, was es heute gab, oder null */
+export function claimFest(state, now) {
+  if (!festDays(now) || state.fest === dayKey(now)) return null;
+  state.fest = dayKey(now); state.coins += FEST.coins;
+  const ticket = !state.gotTickets.includes(FEST.ticket); if (ticket) { state.gotTickets.push(FEST.ticket); state.tickets++; }
+  return { coins: FEST.coins, ticket };
+}
+/** Pfotenticket gegen eine 5-Sterne-Katze eintauschen. Liefert dasselbe wie eine Ziehung oder null */
+export function redeem(state, id) {
+  if (state.tickets < 1 || CAT[id]?.r !== 5) return null;
+  state.tickets--; const own = state.cats[id], refund = own ? REFUND[5] : 0;
+  if (own) { own.n++; own.bond += 10; } else state.cats[id] = { n: 1, bond: 0 };
+  state.coins += refund; return { id, isNew: !own, refund };
+}
+
+/* Fährten-Dienst: Eine Katze sammelt 24 Stunden lang die Hälfte der Pawli ein. Auf der Wiese übernimmt das js/world.js,
+   ohne Spieler zählt die Uhr: Alle 5 Minuten taucht ein Pawli auf, jeder zweite landet bei der Katze. */
+export const SCOUT = { hours: 24, find: 10 * 60e3, coin: 5, love: 2 * 3600e3 };
+export function startScout(state, id, now) { const t = +now; state.scout = { id, from: t, until: t + SCOUT.hours * 3600e3, finds: 0, love: 0, sum: 0 }; }
+/** Gutschreiben, was seit dem letzten Mal dazukam. Liefert { coins, heart, done, id, sum } oder null ohne Dienst */
+export function tendScout(state, now) {
+  const s = state.scout; if (!s) return null;
+  const past = Math.max(0, Math.min(+now, s.until) - s.from), finds = Math.floor(past / SCOUT.find), love = Math.floor(past / SCOUT.love), coins = Math.max(0, finds - s.finds) * SCOUT.coin;
+  const heart = love > s.love && addBond(state, s.id, love - s.love); s.finds = Math.max(s.finds, finds); s.love = Math.max(s.love, love); s.sum += coins; state.coins += coins;
+  const done = +now >= s.until; if (done) state.scout = null; return { coins, heart, done, id: s.id, sum: s.sum };
 }
 
 /** Kleidung: Gehört das Stück der Figur? Was nicht im Laden steht, gehört ihr immer. */

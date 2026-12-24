@@ -26,7 +26,7 @@ export class Wahl {
     if (this.wait > 0) return; if (this.stage === 'baum') { if (this.over) { this.finished = true; return; } this.begin(); } else if (this.stage === 'ende') { this.stage = 'baum'; this.wait = 0.6; if (this.rounds.length > 3) this.over = true; }
   }
   begin() {
-    const list = this.rounds.at(-1), i = list.indexOf(this.pick); this.foe = list[i ^ 1]; this.stage = 'duell'; this.time = ROUND; this.count = 1.6; this.a = this.b = 0; this.streak = 0; this.flags = 1; this.boost = 0; this.lock = 0; this.wish = this.newWish(); this.hop = [0, 0]; this.burst = 2; this.items = []; play('meow');
+    const list = this.rounds.at(-1), i = list.indexOf(this.pick); this.foe = list[i ^ 1]; this.stage = 'duell'; this.time = ROUND; this.count = 1.6; this.a = this.b = 0; this.streak = 0; this.flags = 1; this.boost = 0; this.lock = 0; this.wish = this.newWish(); this.hop = [0, 0]; this.burst = 2; this.items = []; play('meow', this.pick);
   }
   newWish() { let n; do n = Math.floor(Math.random() * 4); while (n === this.wish); this.wishAge = 0; return n; }
   get behind() { return this.b - this.a > 1500; }

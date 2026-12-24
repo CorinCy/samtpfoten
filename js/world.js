@@ -2,6 +2,8 @@ import { CAT, THEMES, TYPES } from './data.js';
 import { SNOWY, WALK, catStride, dirOf, drawCat, drawCatWalk, drawHero, load, prop, shadow } from './sprites.js';
 import { HEART, blob, bubble, dot, label, line, shade } from './draw/pen.js';
 import * as S from './draw/scene.js';
+import { WELT } from './sprite-index.js';
+import { Schlitten } from './schlitten.js';
 import { ACTIONS, Scene, above, actionsFor, wishBubble } from './interact.js';
 
 export const MAP = { w: 1300, h: 1720 };
@@ -12,10 +14,12 @@ export const STATIONS = [
   { id: 'brunnen', name: 'Wunschbrunnen', label: 'Wünschen', x: 650, y: 900, at: [650, 958], top: 160 },
   { id: 'fische', name: 'Fischregen', label: 'Fischregen', x: 262, y: 742, at: [268, 790], top: 120, img: 'teich', flat: true },
   { id: 'lauf', name: 'Wollknäuel-Lauf', label: 'Wollknäuel-Lauf', x: 1030, y: 760, at: [1030, 800], top: 140, img: 'tor' },
-  { id: 'streicheln', name: 'Streichelzeit', label: 'Streichelzeit', x: 280, y: 1270, at: [280, 1312], top: 90, img: 'picknick', flat: true },
+  { id: 'streicheln', name: 'Streichelzeit', label: 'Streichelzeit', x: 262, y: 1258, at: [262, 1300], top: 116, img: 'picknick', flat: true },
   { id: 'takt', name: 'Pfotentakt', label: 'Pfotentakt', x: 1020, y: 1290, at: [1020, 1336], top: 142, img: 'buehne' },
   { id: 'wahl', name: 'Katzenwahl', label: 'Katzenwahl', x: 650, y: 1400, at: [650, 1440], top: 108, img: 'tafel' },
   { id: 'laden', name: 'Kleiderladen', label: 'Laden betreten', x: 400, y: 1440, at: [400, 1488], top: 152, img: 'laden' },
+  { id: 'faehrte', name: 'Fährten-Dienst', label: 'Fährten-Dienst', x: 232, y: 1050, at: [232, 1096], top: 116 },
+  { id: 'brett', name: 'Infobrett', label: 'Infobrett lesen', x: 748, y: 1016, at: [748, 1056], top: 116, img: 'brett' },
 ];
 // Bänke: Standort, Sitzplätze für Figur und Begleitung [x, Sitzhöhe], Sortiertiefe y, Platz davor (Abstand nach unten)
 export const BENCHES = [
@@ -23,11 +27,11 @@ export const BENCHES = [
   { x: 1066, y: 1066, seats: [[1012, 14], [1112, 35]], depth: 1070, front: 1100, box: [80, 100] },
 ];
 // Kreise, durch die man nicht laufen kann: x, y, Radius
-const SOLID = [[570, 392, 52], [650, 384, 60], [730, 392, 52], [650, 882, 66], [212, 688, 62], [262, 688, 74], [312, 688, 62], [950, 754, 15], [1110, 754, 15], [950, 1258, 48], [1020, 1250, 52], [1090, 1258, 48], [650, 1392, 34], [1030, 440, 56], [350, 1426, 34], [400, 1426, 36], [450, 1426, 34]];
+const SOLID = [[570, 392, 52], [650, 384, 60], [730, 392, 52], [650, 882, 66], [212, 688, 62], [262, 688, 74], [312, 688, 62], [950, 754, 15], [1110, 754, 15], [950, 1258, 48], [1020, 1250, 52], [1090, 1258, 48], [650, 1392, 34], [1030, 440, 56], [350, 1426, 34], [400, 1426, 36], [450, 1426, 34], [748, 1004, 34]];
 const PATHS = ['M650 440C640 560 662 700 650 820', 'M650 960C640 1100 662 1260 650 1450', 'M560 900C470 910 400 850 268 800', 'M740 900C840 900 900 850 1030 806', 'M640 1090C520 1130 420 1250 290 1330', 'M660 1090C780 1130 900 1260 1020 1346', 'M660 600C780 590 900 560 1010 490', 'M640 1470C560 1506 470 1500 400 1494'];
 
 // Halbe Standbreite für Schatten und Bewuchs
-const FOOT = { baum: 22, busch: 30, deko: 30, haus: 84, wahrzeichen: 46, saum: 12, laterne: 9, zaun: 38, bank: 44, stein: 24, beet: 44, tafel: 40, laden: 78, tor: 64, buehne: 98, brunnen: 78, stumpf: 34, wegweiser: 9, laube: 116, katzenhaus: 54, fass: 20, kiste: 28, kissen: 36, teich: 20, picknick: 60 };
+const FOOT = { baum: 22, busch: 30, deko: 30, haus: 84, wahrzeichen: 46, saum: 12, laterne: 9, zaun: 38, bank: 44, stein: 24, beet: 44, tafel: 40, laden: 78, tor: 64, buehne: 98, brunnen: 78, stumpf: 34, wegweiser: 9, laube: 116, katzenhaus: 54, fass: 20, kiste: 28, kissen: 36, teich: 20, picknick: 60, brett: 38 };
 // Stimmung: Farbschleier oben links und unten rechts, Leuchtkraft der Lampen, Glühwürmchen
 const LIGHT = {
   alltag: { a: 'rgba(255,206,120,.2)', b: 'rgba(96,58,140,.2)', glow: 0.55, fly: '#fff3a8' }, fruehling: { a: 'rgba(255,220,190,.2)', b: 'rgba(150,80,150,.14)', glow: 0.4, fly: '#fff6d8' }, sommer: { a: 'rgba(255,226,140,.18)', b: 'rgba(230,110,70,.14)', glow: 0.35, fly: null },
@@ -38,13 +42,13 @@ const SPOTS = [[830, 1013, 31, 'side'], [384, 703, 31, 'side'], [905, 1423, 31, 
 const fade = (g, c, r) => { const n = parseInt(c.slice(1), 16), v = `${n >> 16},${(n >> 8) & 255},${n & 255}`, m = g.createRadialGradient(0, 0, 0, 0, 0, r); m.addColorStop(0, `rgba(${v},1)`); m.addColorStop(0.6, `rgba(${v},.45)`); m.addColorStop(1, `rgba(${v},0)`); return m; };
 
 export class World {
-  constructor(canvas, { state, onStation, onCoin, onPet, onSelect, onScene, onRest, sound }) {
-    Object.assign(this, { canvas, state, onStation, onCoin, onPet, onSelect, onScene, onRest, sound });
+  constructor(canvas, { state, onStation, onCoin, onPet, onSelect, onScene, onRest, onScout, onPurr, sound }) {
+    Object.assign(this, { canvas, state, onStation, onCoin, onPet, onSelect, onScene, onRest, onScout, onPurr, sound });
     this.g = canvas.getContext('2d');
     this.hero = { x: 650, y: 1040, dir: 0, turn: 0, phase: 0, moving: false };
     this.keys = new Set(); this.stick = null; this.target = null; this.near = null;
     this.coins = []; this.pops = []; this.cats = []; this.t = 0; this.coinTimer = 0;
-    this.scene = null; this.bench = null; this.selected = null; this.riding = false; this.wish = null; this.wishTimer = 14; this.shift = 0; this.left = [];
+    this.scene = null; this.bench = null; this.selected = null; this.riding = false; this.wish = null; this.wishTimer = 14; this.shift = 0; this.left = []; this.sleigh = new Schlitten();
     this.input();
   }
 
@@ -99,6 +103,8 @@ export class World {
     if (th.xmas) for (const [x, y] of [[1030, 400], [1000, 330], [1060, 330], [1030, 250]]) lamps.push([x, y, 90]);
     this.lamps = lamps;
     if (this.light.glow) { g.globalCompositeOperation = 'soft-light'; for (const [x, y, r] of lamps) { g.globalAlpha = Math.min(1, this.light.glow * 1.5); g.save(); g.translate(x, y + 58); g.scale(1, 0.5); const m = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.5); m.addColorStop(0, '#ffc860'); m.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = m; g.beginPath(); g.arc(0, 0, r * 1.5, 0, 7); g.fill(); g.restore(); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+    // Hinter hohen Gegenständen bleibt die Figur sichtbar: tall, wide: Größe, a: Deckkraft
+    for (const p of props) { const [w0, , , top] = WELT[p.n]; if (top * p.s > 84 && !/laterne|zaun/.test(p.n)) Object.assign(p, { tall: top * p.s, wide: w0 * p.s * 0.4 + 14, a: 1 }); }
     this.props = props; this.solid = blocked;
     this.coins = []; while (this.coins.length < MAX_COINS) this.dropCoin();
   }
@@ -283,7 +289,7 @@ export class World {
   }
 
   start() { if (this.running) return; this.running = true; this.last = performance.now(); const f = (n) => { if (!this.running) return; const dt = Math.min(0.05, (n - this.last) / 1000); this.last = n; this.update(dt); this.draw(dt); requestAnimationFrame(f); }; requestAnimationFrame(f); }
-  stop() { this.running = false; this.keys.clear(); this.stick = null; this.target = null; this.endScene(false); this.standUp(); this.select(null); }
+  stop() { this.running = false; this.onPurr?.(''); this.keys.clear(); this.stick = null; this.target = null; this.endScene(false); this.standUp(); this.select(null); }
 
   update(dt) {
     this.t += dt;
@@ -335,8 +341,10 @@ export class World {
         for (const [x, y, r] of this.solid) { const ax = c.x - x, ay = (c.y - y) * 1.3, q = Math.hypot(ax, ay), m = r + 6; if (q < m && q > 0) { c.x = x + (ax / q) * m; c.y = y + (ay / q) * m / 1.3; if (i) { c.goal = null; c.wait = 0.2; } break; } }
       }
     });
-    this.coins = this.coins.filter((c) => { if (Math.hypot(c.x - h.x, c.y - h.y) > 36) return true; this.pops.push({ x: c.x, y: c.y - 60, t: 0, kind: 'coin' }); this.onCoin(); return false; });
-    this.coinTimer += dt; if (this.coinTimer > 7) { this.coinTimer = 0; if (this.coins.length < MAX_COINS) this.dropCoin(); }
+    this.coins = this.coins.filter((c) => { if (c.auto && (c.auto -= dt) <= 0) { this.pops.push({ x: c.x, y: c.y - 40, t: 0, kind: 'scout' }); this.onScout?.(); return false; } if (Math.hypot(c.x - h.x, c.y - h.y) > 36) return true; this.pops.push({ x: c.x, y: c.y - 60, t: 0, kind: 'coin' }); this.onCoin(); return false; });
+    this.coinTimer += dt; if (this.coinTimer > 7) { this.coinTimer = 0; if (this.state.scout && (this.turn = !this.turn)) { this.dropCoin(); this.coins.at(-1).auto = 2.4; } else if (this.coins.length < MAX_COINS) this.dropCoin(); }
+    this.sleigh.update(dt, this); const b = this.buddy; this.onPurr?.(this.scene?.kind === 'streicheln' && this.scene.phase === 'do' ? 'schnurren' : this.bench?.sat && b?.rest === 'sleep' ? 'schlaf' : '', this.scene?.cat.id ?? b?.id);
+    for (const p of this.props) if (p.tall) { const over = h.y < p.y - 2 && p.y - h.y < p.tall * 0.86 && Math.abs(h.x - p.x) < p.wide; p.a += ((over ? 0.45 : 1) - p.a) * Math.min(1, dt * 9); }
     this.pops = this.pops.filter((p) => (p.t += dt) < 1);
   }
 
@@ -351,6 +359,8 @@ export class World {
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
 
+  /* Feste Reihenfolge von unten nach oben: Boden und Flaches, Markierungen am Boden, alles Stehende nach Tiefe (y),
+     Schatten am Himmel, Licht, Blasen und Schilder, Wetter, Steuerkreuz. Neues Stehendes gehört in list. */
   draw(dt) {
     const c = this.canvas, dpr = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight;
     if (!W) return;
@@ -365,7 +375,7 @@ export class World {
     for (const p of this.flat) if (seen(p, 150)) at(p.x, p.y, () => prop(g, p.n));
     if (this.near) { const [x, y] = this.near.at; g.globalAlpha = 0.45 + Math.sin(t * 5) * 0.2; dot(g, x, y, 38, 14, '#fff8dc'); g.globalAlpha = 1; }
     if (this.target) { g.globalAlpha = 0.6; dot(g, this.target[0], this.target[1], 12, 5, '#fff'); g.globalAlpha = 1; }
-    const list = this.props.filter((p) => seen(p, p.low ? 40 : 150)).map((p) => ({ y: p.y, f: () => at(p.x, p.y, () => { if (/baum|wahr/.test(p.n) && h.y < p.y && p.y - h.y < 105 && Math.abs(p.x - h.x) < 42) g.globalAlpha = 0.5; prop(g, p.n); if (p.n.endsWith('brunnen')) { g.translate(0, -118 + Math.sin(t * 2) * 5); prop(g, 'stern', 0.9 + Math.sin(t * 3) * 0.05); } }, p.s * p.flip, p.s) }));
+    const list = this.props.filter((p) => seen(p, p.low ? 40 : 150)).map((p) => ({ y: p.y, f: () => at(p.x, p.y, () => { if (p.tall) g.globalAlpha = p.a; prop(g, p.n); if (p.n.endsWith('brunnen')) { g.translate(0, -118 + Math.sin(t * 2) * 5); prop(g, 'stern', 0.9 + Math.sin(t * 3) * 0.05); } }, p.s * p.flip, p.s) }));
 
     for (const q of this.coins) if (seen(q, 30)) list.push({ y: q.y, f: () => at(q.x, q.y, () => { shadow(g, 0, 2, 12); g.translate(0, -20 + Math.sin(t * 3 + q.o) * 3); g.rotate(Math.sin(t * 1.7 + q.o) * 0.1); prop(g, 'pawli', 0.36); }) });
     for (const q of this.left) if (seen(q, 60)) list.push({ y: q.y, f: () => at(q.x, q.y, () => { shadow(g, 0, 0, 24); prop(g, q.n, 0.78); }) });
@@ -374,13 +384,14 @@ export class World {
     for (const q of this.cats) if (seen(q, 90) && !(sc?.phase === 'do' && sc.cat === q) && !(this.riding && q === this.buddy)) list.push({ y: q.y, f: () => at(q.x, q.y - (q.spot?.[2] ?? 0), () => { const cat = CAT[q.id]; shadow(g, 0, 0, TYPES[cat.type].w, q.spot ? 0.14 : 0.24); if (q.moving) drawCatWalk(g, cat, q); else drawCat(g, cat, { t: t + q.id.length, mood: q.happy > 0 ? 'happy' : '', pose: q.happy > 0 ? '' : q.rest, idle: !q.rest, dir: q.dir < 0 ? -1 : 1 }); }, CS) });
     list.push({ y: h.y, f: () => at(h.x, h.y - (h.lift ?? 0), () => { if (!h.lift) shadow(g, 0, 0, 27); const sit = !!this.bench?.sat, acting = sc?.phase === 'do' && !h.moving && !sc.def.roam; drawHero(g, this.state.hero, { t, phase: h.phase, moving: h.moving, face: sit ? 0 : acting ? -sc.side : h.dir, arms: acting ? sc.arms : this.bench?.jump && !sit ? 'cheer' : '', sit, mood: sit && (this.buddy?.happy > 0 || this.buddy?.rest === 'sleep') ? 'happy' : '' });
       if (this.riding) { const c = CAT[this.buddy.id], b = h.moving ? Math.abs(Math.sin(h.phase)) * 3 : Math.sin(t * 2.2) * 0.8; g.translate(0, -112 - b); g.scale(0.62, 0.62); drawCat(g, c, h.moving && Math.abs(h.dir) < 4 ? { t, pose: 'side', dir: h.dir < 0 ? -1 : 1 } : { t, pose: Math.abs(h.dir) > 2 ? 'back' : '', mood: this.buddy.happy > 0 ? 'happy' : '' }); } }, HS) });
+    if (sc?.phase === 'do') list.push({ y: Math.max(sc.cat.y, h.y) + 1, f: () => at(sc.cat.x, sc.cat.y - (sc.cat.spot?.[2] ?? 0), () => sc.front(g, t)) });
+    if (this.selected && !sc && !(this.riding && this.selected === this.buddy)) { const b = this.selected; list.push({ y: b.y - 0.5, f: () => { g.globalAlpha = 0.75; g.strokeStyle = '#fff3c4'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(b.x, b.y - (b.spot?.[2] ?? 0) + 1, 26 + Math.sin(t * 5) * 2, 9, 0, 0, 7); g.stroke(); g.globalAlpha = 1; } }); }
     list.sort((a, b) => a.y - b.y).forEach((o) => o.f());
-    if (sc?.phase === 'do') at(sc.cat.x, sc.cat.y - (sc.cat.spot?.[2] ?? 0), () => sc.front(g, t));
+    this.sleigh.draw(g);
     this.mood(g, t, cx, cy, vw, vh);
     if (this.wish && !sc && this.buddy) { const b = this.buddy, k = b.id && CAT[b.id].type === 'smol' ? 48 : 66; at(this.riding ? h.x + 34 : b.x, (this.riding ? h.y - 128 : b.y - k) + Math.sin(t * 2.6) * 2, () => wishBubble(g, this.wish, t)); }
-    if (this.selected && !sc && !(this.riding && this.selected === this.buddy)) { const b = this.selected; g.globalAlpha = 0.75; g.strokeStyle = '#fff3c4'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(b.x, b.y - (b.spot?.[2] ?? 0) + 1, 26 + Math.sin(t * 5) * 2, 9, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
-    for (const s of STATIONS) { const d = Math.hypot(s.at[0] - h.x, s.at[1] - h.y); if (d > 300 || !seen(s, 60)) continue; at(s.x, s.y - s.top - 8 + Math.sin(t * 2.2) * 2, () => { g.globalAlpha = Math.min(1, (300 - d) / 70); g.font = '700 15px "Baloo 2"'; const w = g.measureText(s.name).width + 24; bubble(g, 0, 0, w, 26, this.near === s ? '#ffe7a0' : '#fffaf0'); g.textAlign = 'center'; g.fillStyle = '#44303f'; g.fillText(s.name, 0, -15.5); }); }
-    for (const p of this.pops) if (p.t > 0) at(p.x, p.y - p.t * 34, () => { g.globalAlpha = 1 - p.t ** 2; if (p.kind === 'heart') { g.scale(0.7, 0.7); blob(g, HEART, '#f0647f', 2.2); } else label(g, p.text ?? '+5', 0, 0, 20, '#ffe08a'); });
+    for (const s of STATIONS) { const d = Math.hypot(s.at[0] - h.x, s.at[1] - h.y); if (d > 300 || !seen(s, 60)) continue; at(s.x, s.y - s.top - 8 + Math.sin(t * 2.2) * 2, () => { g.font = '700 15px "Baloo 2"'; const q = this.state.scout, name = s.id === 'faehrte' && q ? `${CAT[q.id].name} ist auf Fährte` : s.name, w = g.measureText(name).width + 24, y = s.y - s.top - 8, hides = Math.abs(s.x - h.x) < w / 2 + 20 && y > h.y - 104 && y - 34 < h.y - 34; g.globalAlpha = Math.min(1, (300 - d) / 70) * (hides ? 0.25 : 1); bubble(g, 0, 0, w, 26, this.near === s ? '#ffe7a0' : '#fffaf0'); g.textAlign = 'center'; g.fillStyle = '#44303f'; g.fillText(name, 0, -15.5); }); }
+    for (const p of this.pops) if (p.t > 0) at(p.x, p.y - p.t * 34, () => { g.globalAlpha = 1 - p.t ** 2; if (p.kind === 'heart') { g.scale(0.7, 0.7); blob(g, HEART, '#f0647f', 2.2); } else label(g, p.text ?? '+5', 0, 0, 20, p.kind === 'scout' ? '#bdf0c8' : '#ffe08a'); });
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.weather.draw(g, W, H, t, dt);
     if (this.stick?.drag) { const s = this.stick; dot(g, s.x, s.y, 48, 48, 'rgba(255,250,235,.35)'); dot(g, s.x + s.dx * 30, s.y + s.dy * 30, 24, 24, 'rgba(255,250,235,.92)', 1.8); }

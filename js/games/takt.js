@@ -60,7 +60,7 @@ export class Takt {
     const y = near.boss ? this.laneY(2) - 20 : this.laneY(near.lane);
     this.pop(HIT + 34, y - 48, top ? 'Perfekt!' : 'Gut', true);
     if (near.kind !== 'staub' || near.second) if (!near.boss || near.no === 9) this.flying.push({ kind: near.kind, x: HIT, y, t: 0, boss: near.boss });
-    if (this.combo % 25 === 0) { this.pop(W / 2, this.H * 0.86, `${this.combo} am Stück!`, true); play('meow'); }
+    if (this.combo % 25 === 0) { this.pop(W / 2, this.H * 0.86, `${this.combo} am Stück!`, true); play('meow', this.team[this.combo % 4].id); }
   }
   update(dt) {
     const q = this.song ? this.song.time() : null; this.waiting = q === undefined; if (this.waiting) return false;

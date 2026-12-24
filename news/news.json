@@ -1,0 +1,42 @@
+[
+ {
+  "id": "2026-12-25-ticket",
+  "ab": "2026-12-25",
+  "art": "Geschenk",
+  "titel": "Ein Pfotenticket für dich!",
+  "kurz": "Such dir eine Katze mit 5 Sternen aus. Dazu gibt es bis Neujahr jeden Tag 1.800 Pawli extra.",
+  "bild": "news/bilder/ticket.png",
+  "text": [
+   "Frohe Weihnachten! Unter dem Baum liegt ein Pfotenticket. Damit wählst du am Wunschbrunnen frei eine Katze mit 5 Sternen. Es hat kein Ablaufdatum, du kannst dir also Zeit lassen.",
+   "Bis einschließlich 1. Januar 2027 bekommst du außerdem jeden Tag 1.800 Pawli zusätzlich zum normalen Tagesgeschenk. Öffne dafür einfach einmal am Tag das Spiel.",
+   "Falls du am 25. nicht dabei warst: Das Ticket liegt bis zum 1. Januar für dich bereit."
+  ]
+ },
+ {
+  "id": "2026-12-25-schnee",
+  "ab": "2026-12-25",
+  "art": "Neu",
+  "titel": "Schneeballschlacht!",
+  "kurz": "Zwei Katzen, zwei Schneewälle und jede Menge Finten.",
+  "bild": "news/bilder/schnee.png",
+  "text": [
+   "Im neuen Minispiel tritt deine Begleitung gegen eine zufällige Katze an. Hinter dem Wall ist sie sicher, zum Werfen muss sie kurz aufstehen.",
+   "Mit einer Finte aus Schneestaub lockst du die andere heraus, und dein nächster Wurf geht blitzschnell. Aber Vorsicht, sie kann das auch.",
+   "Santa Schnurr hat ein Geschenk dabei. Es fliegt in hohem Bogen über den Wall und trifft nur, wer sich dahinter versteckt."
+  ]
+ },
+ {
+  "id": "2026-12-25-wiese",
+  "ab": "2026-12-25",
+  "art": "Neu",
+  "titel": "Was es auf der Wiese Neues gibt",
+  "kurz": "Fährten-Dienst, echte Katzenlaute, zwei neue Stücke und etwas am Himmel.",
+  "bild": "news/bilder/wiese.png",
+  "text": [
+   "Im kleinen Haus mit dem Schild „MIAU“ kann eine Katze den Fährten-Dienst übernehmen. Sie sammelt 24 Stunden lang die Hälfte der Pawli für dich ein.",
+   "Deine Katzen miauen, gurren und schnurren jetzt richtig. Und zwischendurch erklingt die „Pfotensonate“, tagsüber meist die eine, nachts meist die andere Fassung.",
+   "Dein Profil findest du ab sofort oben links über deinen Namen. In der Fußleiste ist dafür Platz für Geschichten, die bald beginnen.",
+   "Und wenn du Glöckchen hörst: Schau auf den Schnee."
+  ]
+ }
+]

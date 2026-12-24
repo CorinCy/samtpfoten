@@ -26,7 +26,7 @@ const above = (g, y, fn) => { g.save(); g.beginPath(); g.rect(-90, y - 160, 180,
 const SCENES = {
   streicheln: { len: 2.2, step(s) { s.arms = 'pet'; s.look = { mood: 'happy' }; s.every(0.32, () => s.heart()); } },
   leckerli: { len: 3.2, step(s) {
-    s.arms = s.t < 0.5 ? 'wave' : ''; s.look = s.t < 0.75 ? { pose: 'side', dir: s.side } : s.t < 2.5 ? { pose: 'eat', dir: s.side } : { mood: 'happy' }; if (s.t > 2.5) s.every(0.25, () => s.heart()); s.once('mampf', 0.8, () => s.sound('tap'));
+    s.arms = s.t < 0.5 ? 'wave' : ''; s.look = s.t < 0.75 ? { pose: 'side', dir: s.side } : s.t < 2.5 ? { pose: 'eat', dir: s.side } : { mood: 'happy' }; if (s.t > 2.5) s.every(0.25, () => s.heart()); s.once('mampf', 0.8, () => s.sound('futter')); s.once('satt', 2.5, () => s.sound('froh'));
   }, draw(s, g) { const k = clamp((s.t - 0.2) / 0.55), n = clamp(1 - (s.t - 0.9) / 1.4); if (s.t < 0.2 || n <= 0) return; const x = s.side * (42 - 26 * k), y = -34 * (1 - k) - arc(k, 34) - 5; g.save(); g.translate(x, y); g.rotate(k * 6.3); prop(g, 'leckerli', 0.72 * Math.max(0.45, n)); g.restore(); } },
   feder: { len: 14, free: true, step(s, dt, k, w) {
     const h = w.hero, c = s.cat, l = (s.lure ??= { x: c.x + 40, y: c.y + 20, gx: c.x + 40, gy: c.y + 20, idle: 0 }); s.count ??= 0; s.arms = 'pet'; s.side = l.x < h.x ? 1 : -1;
@@ -74,7 +74,7 @@ const SCENES = {
 /** Eine laufende Interaktion. go: Figur läuft erst zur Katze, do: Szene läuft */
 export class Scene {
   constructor(world, kind, cat, { trick = null, sound = () => {}, seated = false } = {}) {
-    Object.assign(this, { world, kind, cat, trick, def: SCENES[kind], t: 0, go: 0, look: {}, arms: '', bits: [], done: false, sound, pops: 0, marks: new Set(), clock: 0 });
+    Object.assign(this, { world, kind, cat, trick, def: SCENES[kind], t: 0, go: 0, look: {}, arms: '', bits: [], done: false, sound: (n) => sound(n, cat.id), pops: 0, marks: new Set(), clock: 0 });
     this.len = trick?.len ?? this.def.len; this.phase = this.def.roam || seated ? 'do' : 'go'; if (seated) { this.side = -1; cat.rest = ''; return; }
     if (cat.spot && kind !== 'streicheln') { cat.y += 34; cat.spot = null; } cat.goal = null; cat.rest = ''; cat.moving = false;
     const h = world.hero, D = 46, ok = (s) => world.isFree(cat.x + s * D, cat.y + 6, 10), near = h.x < cat.x ? -1 : 1; this.side = kind === 'schneekatze' || kind === 'geschenk' || kind === 'geist' ? -1 : ok(near) ? near : -near;

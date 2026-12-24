@@ -1,8 +1,9 @@
-// Kleine, im Browser erzeugte Töne und der Soundtrack aus assets/musik/.
-import { LOOPS, PAWACT } from './music-index.js';
+// Kleine, im Browser erzeugte Töne, Katzenlaute aus assets/laute/ und der Soundtrack aus assets/musik/.
+import { CAT } from './data.js';
+import { HUM, LOOPS, PAWACT } from './music-index.js';
 
 let ac, on = true;
-export const setSound = (v) => { on = v; };
+export const setSound = (v) => { on = v; if (!v) purr(''); };
 const tone = (f, f2, at, len, type = 'sine', vol = 0.12) => {
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
   o.type = type;
@@ -14,6 +15,21 @@ const tone = (f, f2, at, len, type = 'sine', vol = 0.12) => {
   o.connect(g).connect(ac.destination);
   o.start(t); o.stop(t + len + 0.02);
 };
+/** Kurzes Rauschen: Schnee, Luft, Atem. f: Mitte des Frequenzbands */
+let noise;
+function hiss(at, len, f, vol, q = 0.8) {
+  if (!noise) { noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const src = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + at; src.buffer = noise; src.loop = true;
+  b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, len / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  src.connect(b).connect(g).connect(ac.destination); src.start(t, Math.random() * 0.5); src.stop(t + len + 0.02);
+}
+/** Tiefe, warme Silbe: Stimmton durch die Klangfarbe eines „o“, davor ein Hauch */
+function ho(at, f, len) {
+  hiss(at, 0.12, 650, 0.05); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at + 0.05; o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.1, t); o.frequency.exponentialRampToValueAtTime(f * 0.86, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.06); g.gain.setValueAtTime(0.12, t + len * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  for (const [c, q, v] of [[430, 6, 1], [780, 8, 0.55], [2500, 9, 0.06]]) { const b = ac.createBiquadFilter(), k = ac.createGain(); b.type = 'bandpass'; b.frequency.value = c; b.Q.value = q; k.gain.value = v; o.connect(b).connect(k).connect(g); }
+  g.connect(ac.destination); o.start(t); o.stop(t + len + 0.02);
+}
 const SOUNDS = {
   coin: () => { tone(880, 900, 0, 0.09, 'triangle'); tone(1320, 1330, 0.07, 0.16, 'triangle'); },
   tap: () => tone(520, 640, 0, 0.07, 'triangle', 0.07),
@@ -22,18 +38,42 @@ const SOUNDS = {
   meow: () => { tone(620, 940, 0, 0.13, 'triangle', 0.09); tone(940, 520, 0.12, 0.26, 'triangle', 0.09); },
   hit: () => { tone(1040, 1560, 0, 0.09, 'triangle', 0.1); tone(1560, 1580, 0.05, 0.1, 'sine', 0.06); },
   purr: () => [0, 0.09, 0.18].forEach((d) => tone(150, 130, d, 0.08, 'sawtooth', 0.03)),
+  schnee: () => hiss(0, 0.16, 1500, 0.22), wurf: () => { hiss(0, 0.14, 700, 0.1); tone(300, 520, 0, 0.12, 'triangle', 0.05); }, staub: () => hiss(0, 0.3, 3200, 0.07), krach: () => { hiss(0, 0.45, 600, 0.35); tone(160, 60, 0, 0.3, 'triangle', 0.14); },
+  // Glöckchen eines vorbeifliegenden Schlittens und ein leises „Ho-Ho-Ho“
+  schellen: () => { for (let i = 0; i < 26; i++) { const at = i * 0.27 + (i % 2) * 0.03, v = Math.sin(((i + 1) / 27) * Math.PI) * 0.03 * (i % 4 ? 0.7 : 1); for (const f of [3150, 4210, 5480, 6890]) tone(f * (1 + (i % 3) * 0.012), f * 0.995, at, 0.16, 'sine', v); } },
+  hoho: () => [0, 0.5, 1].forEach((d, i) => ho(d, [128, 120, 108][i], i === 2 ? 0.5 : 0.32)),
   place: () => tone(260, 180, 0, 0.1, 'triangle', 0.12),
   reveal3: () => [523, 659].forEach((f, i) => tone(f, f, i * 0.09, 0.25, 'triangle')),
   reveal4: () => [523, 659, 784].forEach((f, i) => tone(f, f, i * 0.09, 0.32, 'triangle')),
   reveal5: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, i * 0.09, 0.5, 'triangle', 0.13)),
 };
-export function play(name) {
+/** cat: Kennung der Katze, damit jede mit ihrer eigenen Stimme antwortet */
+export function play(name, cat) {
   if (!on) return;
   try {
     ac ??= new AudioContext();
     if (ac.state === 'suspended') ac.resume();
-    SOUNDS[name]();
+    if (CALLS[name] && call(name, cat)) return;
+    (SOUNDS[name] ?? SOUNDS.meow)();
   } catch { /* Ton ist Beiwerk */ }
+}
+
+/* ---------- Katzenlaute ---------- */
+// Laute je Anlass, einer davon wird zufällig gewählt
+const CALLS = { meow: ['miau', 'miau', 'gurren1'], froh: ['gurren1', 'gurren2'], futter: ['futter'] };
+const PITCH = { klassik: 1, chonk: 0.84, longboi: 0.94, floof: 0.92, smol: 1.24, zoomie: 1.1 }, laute = new Map(); let hum = null, called = 0;
+/** Große Katzen klingen tiefer, kleine höher, dazu hat jede eine kleine eigene Verschiebung */
+export const pitchOf = (id) => { const c = CAT[id]; return c ? PITCH[c.type] * (0.95 + ([...id].reduce((a, q) => a * 31 + q.charCodeAt(0), 7) % 11) / 100) : 1; };
+function laut(name) { let e = laute.get(name); if (!e) { e = { b: null }; laute.set(name, e); fetch(`assets/laute/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((d) => ac.decodeAudioData(d)).then((b) => { e.b = b; }).catch(() => laute.delete(name)); } return e.b; }
+function call(name, cat) {
+  const l = CALLS[name], b = laut(l[Math.floor(Math.random() * l.length)]); if (!b) return false; if (ac.currentTime - called < 0.25) return true; called = ac.currentTime;
+  const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.playbackRate.value = pitchOf(cat) * (0.97 + Math.random() * 0.06); g.gain.value = 0.7; src.connect(g).connect(ac.destination); src.start(); return true;
+}
+/** Schnurren, solange es gebraucht wird: 'schnurren' beim Streicheln, 'schlaf' beim Dösen, leer für Stille */
+export function purr(name, cat) {
+  const want = on ? name : ''; if ((hum?.name ?? '') === want && (!want || hum.cat === cat)) return;
+  if (hum) { hum.voice.stop(0.5); hum = null; } if (!want) return;
+  try { ac ??= new AudioContext(); const b = laut(name); if (!b) return; const v = voice(b, name === 'schlaf' ? 0.45 : 0.6, 0.35); Object.assign(v.src, { loop: true, loopStart: HUM[name].a, loopEnd: HUM[name].b }); v.src.playbackRate.value = 0.5 + pitchOf(cat) / 2; v.src.start(0, HUM[name].a); hum = { name, cat, voice: v }; } catch { /* Ton ist Beiwerk */ }
 }
 
 /* ---------- Soundtrack ---------- */
@@ -52,19 +92,29 @@ function voice(buffer, volume, fade) {
   g.gain.setValueAtTime(fade ? 0.0001 : volume, t); if (fade) g.gain.linearRampToValueAtTime(volume, t + fade);
   return { src, stop(len = 0.8) { const n = ac.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, len / 4); try { src.stop(n + len + 0.2); } catch { /* lief noch nicht */ } } };
 }
+// Zwischendurch läuft einmal eine Fassung der „Pfotensonate“, danach wieder das Thema der Saison. HUB: Sekunden, die das Thema am Stück spielt
+export const HUB = [150, 225], ZWISCHEN = { tag: 72.4, nacht: 78 }, PASSEND = 0.8;
+/** Von 6 bis 18 Uhr meist „Tag“, sonst meist „Nacht“, aber nie immer */
+export const sonate = (hour, rng = Math.random) => ((hour >= 6 && hour < 18) === rng() < PASSEND ? 'tag' : 'nacht');
 async function follow() {
-  const name = musicOn && touched ? wanted : ''; if ((bg?.name ?? '') === name) return;
-  bg?.voice?.stop(1.2); bg = name ? { name } : null; const me = bg; if (!me) return;
+  const name = musicOn && touched ? wanted : ''; if ((bg?.hub ?? '') === name) return;
+  bg?.voice?.stop(1.2); bg = null; if (name) start(name, name);
+}
+/** hub: gewünschtes Thema, name: was gerade spielt (das Thema oder eine Sonate) */
+async function start(hub, name) {
+  const me = (bg = { hub, name }), loop = LOOPS[name];
   try {
     const b = await track(name); if (bg !== me) return;
-    me.voice = voice(b, VOLUME.bg, 0.8); Object.assign(me.voice.src, { loop: true, loopStart: LOOPS[name].a, loopEnd: LOOPS[name].b }); me.voice.src.start();
-  } catch { if (bg === me) bg = null; }
+    me.voice = voice(b, VOLUME.bg, 0.8); if (loop) Object.assign(me.voice.src, { loop: true, loopStart: loop.a, loopEnd: loop.b }); me.voice.src.start(); me.end = ac.currentTime + (loop ? HUB[0] + Math.random() * (HUB[1] - HUB[0]) : b.duration - 3);
+  } catch { if (bg !== me) return; if (loop) bg = null; else start(hub, hub); }
 }
-/** Hintergrundmusik wechseln: wiese, winter, sommer oder leer für Stille */
+// Die Uhr des Tons steht im Hintergrund still, deshalb zählt sie und nicht die Uhrzeit
+if (typeof document !== 'undefined') setInterval(() => { if (!bg?.end || ac.currentTime < bg.end) return; const { hub, name, voice: v } = bg; v.stop(3.2); start(hub, name === hub ? sonate(new Date().getHours()) : hub); }, 500);
+/** Hintergrundmusik wechseln: Name aus LOOPS oder leer für Stille */
 export function background(name) { wanted = name; follow(); }
 export function setMusic(v) { musicOn = v; follow(); }
 // Browser erlauben Ton erst nach der ersten Berührung. Im Hintergrund schweigt das Spiel.
-const wake = () => { try { ac ??= new AudioContext(); if (ac.state !== 'running' && !document.hidden) ac.resume(); touched = true; follow(); } catch { /* Ton ist Beiwerk */ } };
+const wake = () => { try { ac ??= new AudioContext(); if (ac.state !== 'running' && !document.hidden) ac.resume(); if (!touched) for (const n of ['miau', 'gurren1', 'gurren2', 'futter', 'schnurren', 'schlaf']) laut(n); touched = true; follow(); } catch { /* Ton ist Beiwerk */ } };
 if (typeof document !== 'undefined') { for (const e of ['pointerup', 'keydown']) addEventListener(e, wake, true); document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); }); }
 
 /** „Paw Act“ für den Pfotentakt. time(): undefined lädt noch, null ohne Musik (dann zählt das Spiel selbst), sonst Sekunden seit dem ersten Schlag */

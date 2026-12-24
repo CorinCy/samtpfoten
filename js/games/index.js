@@ -2,9 +2,10 @@ import { CAT, THEMES } from '../data.js';
 import { drawCat, drawCatWalk, drawHero, load, prop, shadow } from '../sprites.js';
 import { HEART, INK, blob, bubble, dot, label, line, shade } from '../draw/pen.js';
 import { Weather, drawBackdrop } from '../draw/scene.js';
-import { play } from '../sound.js';
+import { play, purr } from '../sound.js';
 import { LEVELS, Takt } from './takt.js';
 import { PRIZES, Wahl } from './wahl.js';
+import { Schnee } from './schnee.js';
 
 export const GAMES = {
   fische: { name: 'Fischregen', time: 30, how: 'Zieh deine Figur nach links und rechts. Deine Katze fängt die Fische im Korb. Goldfische zählen dreifach, alte Stiefel kosten zwei Punkte.', unit: 'Punkte', coins: (s) => Math.min(150, s * 3) },
@@ -12,6 +13,7 @@ export const GAMES = {
   streicheln: { name: 'Streichelzeit', time: 30, how: 'Streichle deine Katze mit dem Finger, solange sie schnurrt. Legt sie die Ohren an, sofort loslassen, sonst verliert sie die Laune.', unit: 'Schnurrherzen', coins: (s) => Math.min(150, s * 15) },
   takt: { name: 'Pfotentakt', how: 'Störenfriede hüpfen im Takt der Musik auf dein Katzenteam zu. Tippe genau dann, wenn einer auf der roten Spalte landet.', note: `${LEVELS} Level, alle fünf wartet ein Endgegner.` },
   wahl: { name: 'Katzenwahl', how: 'Acht Katzen, drei Runden. Gib deiner Kandidatin schnell, was sie sich wünscht, und sammle so Stimmen. Fähnchen verdoppeln fünf Sekunden lang alles. Liegst du zurück, hilft der Aufholbonus.', note: `Bis zu ${PRIZES.at(-1)} Pawli für den Wahlsieg.` },
+  schnee: { name: 'Schneeballschlacht', how: 'Hinter dem Wall bist du sicher. Zum Werfen muss deine Katze kurz aufstehen, triff die andere, solange sie draußen ist. Eine Finte aus Schneestaub lockt sie heraus und macht deinen nächsten Wurf schneller, erst danach geht die nächste Finte.', note: 'Drei Leben für jede Katze. Fünf Treffer auf den Wall reißen ihn ein.' },
 };
 const W = 400; // logische Breite, die Höhe folgt dem Bildschirm
 const at = (g, x, y, s, f) => { g.save(); g.translate(x, y); g.scale(s, s); f(); g.restore(); };
@@ -96,6 +98,7 @@ class Streicheln {
     if (this.hand && type === 'move') this.stroke(Math.hypot(x - this.hand[0], y - this.hand[1]), x, y);
     this.hand = [x, y];
   }
+  end() { purr(''); }
   key(k, down) { if (k === ' ') { this.auto = down; if (!down) this.hand = null; } }
   stroke(d, x, y) {
     const s = this.scale; if (Math.abs(x - W / 2) > 52 * s || y > this.floor || y < this.floor - 116 * s || this.hurt > 0) return;
@@ -106,7 +109,7 @@ class Streicheln {
     if (this.joy >= 100) { this.joy -= 100; this.score++; this.pop(W / 2, this.floor - 118 * s - 72, 'Purrr!', true); play('coin'); }
   }
   update(dt, left) {
-    this.timer -= dt; this.petting -= dt; this.hurt -= dt;
+    this.timer -= dt; this.petting -= dt; this.hurt -= dt; purr(this.petting > 0 && this.mood !== 'mies' && this.hurt <= 0 ? 'schnurren' : '', this.cat.id);
     if (this.auto) { const a = performance.now() / 90, x = W / 2 + Math.cos(a) * 40, y = this.floor - 75 * this.scale; this.stroke(420 * dt, x, y); this.hand = [x, y]; }
     if (this.timer < 0) {
       if (this.mood === 'gut') { this.mood = 'warnung'; this.timer = (0.55 + left * 0.25) * this.warn; } else if (this.mood === 'warnung') { this.mood = 'mies'; this.timer = 1 + Math.random() * 0.8; } else { this.mood = 'gut'; this.timer = 1.8 + Math.random() * 2.2; }
@@ -125,14 +128,14 @@ class Streicheln {
     if (this.hand) at(g, this.hand[0], this.hand[1], 0.95, () => { line(g, 'M6 26L14 52', INK, 21); line(g, 'M6 26L14 52', '#fbd3b2', 16.500); blob(g, 'M-20 2Q-24 -10 -14 -10Q-12 -20 -3 -17Q4 -24 11 -16Q22 -18 21 -5V10Q20 28 4 28Q-10 28 -20 2Z', '#fbd3b2'); blob(g, 'M-12 12Q-6 26 6 26Q18 25 19 8Q14 19 4 19Q-6 19 -12 12Z', '#e9b08c', 0); line(g, 'M-7 -8Q-6 -2 -4 1M5 -9Q5 -3 6 0', '#c98a6a', 1.8); });
   }
 }
-export const CLASSES = { fische: Fische, lauf: Lauf, streicheln: Streicheln, takt: Takt, wahl: Wahl };
+export const CLASSES = { fische: Fische, lauf: Lauf, streicheln: Streicheln, takt: Takt, wahl: Wahl, schnee: Schnee };
 
 /** Startet ein Minispiel auf der Leinwand. options geht ans Spiel. Liefert eine Funktion zum Abbrechen. */
 export function runGame(canvas, id, { hero, catId, theme, onTick, onEnd, ...options }) {
   const dpr = Math.min(2, devicePixelRatio || 1), g = canvas.getContext('2d'), def = GAMES[id];
   let k, H, back, ready = false, alive = true, t = 0, last = performance.now(), end = 0;
-  const pops = [], HORIZON = { lauf: 0.7, takt: 0.24, wahl: 0.5 };
-  load(['fisch', 'goldfisch', 'stiefel', 'wolle1', 'wolle2', 'wolle3', 'karton', 'stein', 'gurke', 'maus', 'kraehe', 'staub', 'sauger', 'fahne', 'napf'].map((n) => `welt/${n}`));
+  const pops = [], HORIZON = { lauf: 0.7, takt: 0.24, wahl: 0.5, schnee: 0.42 };
+  load(['fisch', 'goldfisch', 'stiefel', 'wolle1', 'wolle2', 'wolle3', 'karton', 'stein', 'gurke', 'maus', 'kraehe', 'staub', 'sauger', 'fahne', 'napf', 'schneeball', 'geschenk', 'wall1', 'wall2', 'wall3'].map((n) => `welt/${n}`));
   const paint = () => { const b = back.getContext('2d'); b.setTransform(k, 0, 0, k, 0, 0); ready = drawBackdrop(b, W, H, theme, H * (HORIZON[id] ?? 0.72)); };
   const size = () => {
     canvas.width = Math.round(canvas.clientWidth * dpr); canvas.height = Math.round(canvas.clientHeight * dpr);
@@ -161,7 +164,7 @@ export function runGame(canvas, id, { hero, catId, theme, onTick, onEnd, ...opti
     game.draw(g, t);
     weather.draw(g, W, H, t, dt);
     for (let i = pops.length; i--;) { const p = pops[i]; p.t += dt * 1.3; if (p.t > 1) { pops.splice(i, 1); continue; } g.globalAlpha = 1 - p.t ** 2; label(g, p.s, Math.max(60, p.x), p.y - p.t * 34, 25, p.good ? '#ffe08a' : '#ffb3a8'); g.globalAlpha = 1; }
-    if (end && now - end > (id === 'wahl' ? 0 : 700)) { stop(); onEnd(game); return; }
+    if (end && now - end > (id === 'wahl' ? 0 : id === 'schnee' ? 1500 : 700)) { stop(); onEnd(game); return; }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

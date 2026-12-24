@@ -113,6 +113,14 @@ export function daysLeft(theme, date) {
   return Math.round((end - today) / 864e5) + 1;
 }
 
+// Festtage: from/to: [Jahr, Monat, Tag], jeweils einschließlich. coins gibt es täglich extra, das Pfotenticket einmal
+export const FEST = { from: [2026, 12, 25], to: [2027, 1, 1], coins: 1800, ticket: 'weihnachten2026' };
+/** Verbleibende Festtage inklusive heute, 0 außerhalb */
+export function festDays(date) {
+  const d = (y, m, t) => new Date(y, m - 1, t), day = new Date(date.getFullYear(), date.getMonth(), date.getDate()), to = d(...FEST.to);
+  return day < d(...FEST.from) || day > to ? 0 : Math.round((to - day) / 864e5) + 1;
+}
+
 // Kleiderladen: kind wie im Aussehen der Figur, id wie in OUTFITS und EXTRAS (js/sprites.js). Alles andere gehört der Figur von Anfang an.
 export const SHOP = [
   { kind: 'outfit', id: 'cafe', price: 400 }, { kind: 'outfit', id: 'pyjama', price: 400 }, { kind: 'outfit', id: 'blazer', price: 500 },

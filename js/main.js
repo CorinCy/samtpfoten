@@ -1,6 +1,7 @@
-import { BANNERS, BOND_STEPS, CAT, CATS, FEATURED_SHARE, PITY, PRICE, RARITY, RATES, REFUND, SHOP, STARTER, THEMES, TYPES, activeBanners, currentTheme, daysLeft } from './data.js';
+import { HELP, INTRO, loadNews } from './info.js';
+import { BANNERS, BOND_STEPS, CAT, CATS, FEATURED_SHARE, PITY, PRICE, RARITY, RATES, REFUND, SHOP, STARTER, THEMES, TYPES, activeBanners, currentTheme, daysLeft, festDays } from './data.js';
 import { pull } from './gacha.js';
-import { addBond, buy, claimDaily, dayKey, owns, hearts, load, parseCode, save, wipe } from './save.js';
+import { SCOUT, addBond, buy, claimDaily, claimFest, dayKey, owns, hearts, load, parseCode, redeem, save, startScout, tendScout, wipe } from './save.js';
 import * as H from './sprites.js';
 import { catThumb, drawCat, drawCatWalk, prop, shadow } from './sprites.js';
 import { HEART, blob, dot, starPath } from './draw/pen.js';
@@ -8,7 +9,7 @@ import { drawBackdrop, themeSprites, Weather } from './draw/scene.js';
 import { GAMES, runGame } from './games/index.js';
 import { LEVELS, bossLevel } from './games/takt.js';
 import { DAILY_TAPS, ITEMS, Resort, guestLimit, guests, tapReward, variety } from './resort.js';
-import { background, play, setMusic, setSound } from './sound.js';
+import { background, play, purr, setMusic, setSound } from './sound.js';
 import { World } from './world.js';
 import { ACTIONS, actionsFor, tricksFor } from './interact.js';
 
@@ -84,10 +85,12 @@ const hubMusic = () => background({ alltag: 'wiese', weihnachten: 'winter' }[the
 let petReward = {};
 const world = new World($('#world'), {
   state,
-  onStation: (id) => { play('tap'); if (id === 'haus') openResort(); else if (id === 'brunnen') go('wuenschen'); else if (id === 'laden') shop(); else gameIntro(id); },
+  onStation: (id) => { play('tap'); if (id === 'haus') openResort(); else if (id === 'brunnen') go('wuenschen'); else if (id === 'laden') shop(); else if (id === 'brett') news(); else if (id === 'faehrte') scoutSheet(); else gameIntro(id); },
+  onScout: () => { state.coins += SCOUT.coin; state.scout.sum += SCOUT.coin; persist(); },
+  onPurr: purr,
   onCoin: () => { state.coins += 5; play('coin'); persist(); },
   onPet: (id) => {
-    play('meow');
+    play('meow', id);
     // Streicheln bindet, aber höchstens alle 20 Sekunden pro Katze
     if (Date.now() - (petReward[id] ?? 0) < 20000) return;
     petReward[id] = Date.now();
@@ -130,7 +133,7 @@ $('#catbar').onclick = (e) => {
   }
 };
 async function buddyFace() { const b = $('#buddy'), id = state.companion; b.setAttribute('aria-label', `${CAT[id].name} rufen`); try { const q = await catThumb(id); if (id !== state.companion) return; const c = $('canvas', b); c.width = c.height = 256; c.getContext('2d').drawImage(q, 0, 0); } catch { /* Bild fehlt */ } }
-$('#buddy').onclick = () => { const c = world.buddy; if (!c || world.scene) return; play('meow'); const h = world.hero; if (!world.riding && !world.bench && Math.hypot(c.x - h.x, c.y - h.y) > 260) { c.x = h.x + 60; c.y = h.y + 10; } c.rest = ''; c.wait = 6; world.select(world.selected === c ? null : c); };
+$('#buddy').onclick = () => { const c = world.buddy; if (!c || world.scene) return; play('meow', c.id); const h = world.hero; if (!world.riding && !world.bench && Math.hypot(c.x - h.x, c.y - h.y) > 260) { c.x = h.x + 60; c.y = h.y + 10; } c.rest = ''; c.wait = 6; world.select(world.selected === c ? null : c); };
 let shownStation;
 setInterval(() => {
   const free = page === 'wiese' && !busy(), s = free ? world.scene : null, stop = s && ['feder', 'suchen'].includes(s.kind) && s.phase === 'do', n = stop ? { id: 'stop', label: 'Fertig' } : free && !s && !world.selected ? (world.bench?.sat ? { id: 'auf', label: 'Aufstehen' } : world.near ?? (world.nearBench ? { id: 'bank', label: 'Hinsetzen' } : null)) : null, b = $('#action');
@@ -147,17 +150,21 @@ const ICON = {
   wuenschen: '<path d="M15 3L18.500 11L27 12L20.500 17.500L22.500 26L15 21.500L7.500 26L9.500 17.500L3 12L11.500 11Z"/>',
   katzen: '<path d="M4 14L5 4L12 9H18L25 4L26 14Q26 25 15 25Q4 25 4 14Z"/><path d="M10.500 15V16M19.500 15V16"/>',
   spiele: '<circle cx="15" cy="15" r="11"/><path d="M6 10Q16 12 21 24M10 5Q20 9 25 18M4.500 17Q10 18 13 26"/>',
-  profil: '<circle cx="15" cy="10" r="6"/><path d="M4 27Q5 18 15 18Q25 18 26 27Z"/>',
+  geschichten: '<path d="M15 8Q10 4 3 5V24Q10 23 15 27Q20 23 27 24V5Q20 4 15 8V27"/>',
 };
-const PAGES = { wiese: 'Wiese', wuenschen: 'Wünschen', katzen: 'Katzen', spiele: 'Spiele', profil: 'Profil' };
+const PAGES = { wiese: 'Wiese', geschichten: 'Geschichten', wuenschen: 'Wünschen', katzen: 'Katzen', spiele: 'Spiele' }; // Das Profil öffnet der Name oben links
 $('#nav').innerHTML = Object.entries(PAGES).map(([k, v]) => `<button data-p="${k}"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICON[k]}</svg>${v}</button>`).join('');
 $('#nav').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) { play('tap'); go(b.dataset.p); } };
+$('#who').onclick = () => { if (!state.hero) return; play('tap'); go(page === 'profil' ? 'wiese' : 'profil'); };
+$('#help').onclick = () => { play('tap'); help(); };
+$('#news').onclick = () => { play('tap'); news(); };
 
 function go(p) {
   page = p;
   for (const b of $('#nav').children) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  p === 'profil' ? $('#who').setAttribute('aria-current', 'page') : $('#who').removeAttribute('aria-current'); $('#toast').classList.toggle('low', p === 'wuenschen'); $('#toast').classList.remove('on');
   const s = $('#screen'); s.className = 'screen'; s.innerHTML = ''; s.scrollTop = 0; s.hidden = p === 'wiese';
-  catbar(); if (p === 'wiese') { buddyFace(); world.syncCats(); H.trimCats(world.cats.map((c) => c.id)); world.start(); } else { world.stop(); ({ wuenschen: wishes, katzen: cats, spiele: games, profil: profile })[p](s); }
+  catbar(); if (p === 'wiese') { buddyFace(); world.syncCats(); H.trimCats(world.cats.map((c) => c.id)); world.start(); } else { world.stop(); ({ wuenschen: wishes, katzen: cats, spiele: games, profil: profile, geschichten: stories })[p](s); }
 }
 
 /* ---------- Banner ---------- */
@@ -174,6 +181,7 @@ function wishes(s) {
     <div class="bannertext">
       <div><h1>${BANNERS[banner].title}</h1><p>${BANNERS[banner].text}</p></div>
       <div class="meta"><span><b>${star.name}</b> ${stars(5)}</span><span>${when}</span></div>
+      ${state.tickets ? `<button class="btn ticket" data-ticket><img src="assets/welt/ticket.png" alt=""><span>Pfotenticket einlösen<small>Such dir eine Katze mit 5 Sternen aus${state.tickets > 1 ? `, du hast ${state.tickets}` : ''}</small></span></button>` : ''}
       <div class="row"><button class="btn alt" data-n="1">1 Wunsch<small>${PAWLI}${PRICE.one}</small></button><button class="btn" data-n="10">10 Wünsche<small>${PAWLI}${PRICE.ten}</small></button></div>
       <div class="meta"><span>5 Sterne spätestens in ${left} ${left === 1 ? 'Wunsch' : 'Wünschen'}</span><button class="link" data-odds>Chancen</button></div>
     </div>`;
@@ -188,8 +196,19 @@ function wishes(s) {
   });
   s.onclick = (e) => {
     const b = e.target.closest('button'); if (!b || page !== 'wuenschen') return;
-    if (b.dataset.b) { banner = b.dataset.b; play('tap'); go('wuenschen'); } else if (b.dataset.n) wish(+b.dataset.n); else if ('odds' in b.dataset) odds();
+    if (b.dataset.b) { banner = b.dataset.b; play('tap'); go('wuenschen'); } else if (b.dataset.n) wish(+b.dataset.n); else if ('odds' in b.dataset) odds(); else if ('ticket' in b.dataset) { play('tap'); ticket(); }
   };
+}
+/** Pfotenticket: eine Katze mit 5 Sternen frei wählen */
+function ticket() {
+  const list = CATS.filter((c) => c.r === 5).sort((a, b) => (b.theme === banner) - (a.theme === banner) || !!state.cats[a.id] - !!state.cats[b.id]); let sel = null;
+  sheet(`<h2>Wen wünschst du dir?</h2><p>Das Ticket verfällt nicht, du kannst dir Zeit lassen.</p><div class="grid picks">${list.map((c) => card(c, state.cats[c.id] ? 'Schon da' : '')).join('')}</div><p data-text></p><div class="row"><button class="btn alt" data-close>Später</button><button class="btn" data-ok disabled>Auswählen</button></div>`, (s, close) => {
+    fillCards(s); const base = s.onclick;
+    s.onclick = (e) => {
+      const b = e.target.closest('[data-cat]');
+      if (b) { sel = b.dataset.cat; play('tap'); for (const q of s.querySelectorAll('[data-cat]')) q.setAttribute('aria-pressed', q === b); $('[data-text]', s).textContent = state.cats[sel] ? `${CAT[sel].name} ist schon bei dir. Du bekämst ${REFUND[5]} Pawli und mehr Freundschaft.` : `${TYPES[CAT[sel].type].name}. ${CAT[sel].text}`; const k = $('[data-ok]', s); k.disabled = false; k.textContent = 'Einlösen'; } else if (e.target.closest('[data-ok]') && sel) { const q = redeem(state, sel); if (!q) return; persist(); close(); reveal([q], 0); } else base(e);
+    };
+  });
 }
 function odds() {
   const p = (x) => `${(x * 100).toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`;
@@ -229,14 +248,14 @@ function reveal(result, n) {
     sparks = calm ? [] : Array.from({ length: c.r * 9 }, () => { const a = Math.random() * 6.3, v = 90 + Math.random() * 230; return { x: Math.cos(a) * v, y: Math.sin(a) * v, r: 4 + Math.random() * 8 }; });
   };
   const summary = () => {
-    const news = result.filter((r) => r.isNew).length, back = result.reduce((a, r) => a + r.refund, 0), again = state.coins >= (n === 10 ? PRICE.ten : PRICE.one);
+    const news = result.filter((r) => r.isNew).length, back = result.reduce((a, r) => a + r.refund, 0), again = n && state.coins >= (n === 10 ? PRICE.ten : PRICE.one);
     s.innerHTML = `<div class="summary"><h1>${news ? `${news} neue ${news === 1 ? 'Katze' : 'Katzen'}!` : 'Lauter alte Bekannte'}</h1>
-      <div class="grid many" ${n === 1 ? 'style="grid-template-columns:minmax(0,180px);justify-content:center"' : ''}>${result.map((r) => card(CAT[r.id], r.isNew ? 'Neu' : '', 'div')).join('')}</div>
+      <div class="grid many" ${n < 2 ? 'style="grid-template-columns:minmax(0,180px);justify-content:center"' : ''}>${result.map((r) => card(CAT[r.id], r.isNew ? 'Neu' : '', 'div')).join('')}</div>
       ${back ? `<p>${back} Pawli für doppelte Katzen zurück</p>` : ''}
-      <div class="row"><button class="btn alt" data-x>Fertig</button><button class="btn" data-again ${again ? '' : 'disabled'}>Noch mal<small>${PAWLI}${n === 10 ? PRICE.ten : PRICE.one}</small></button></div></div>`;
+      <div class="row"><button class="btn alt" data-x>Fertig</button>${n ? `<button class="btn" data-again ${again ? '' : 'disabled'}>Noch mal<small>${PAWLI}${n === 10 ? PRICE.ten : PRICE.one}</small></button>` : ''}</div></div>`;
     fillCards(s);
     $('[data-x]', s).onclick = () => { s.hidden = true; s.innerHTML = ''; go('wuenschen'); };
-    $('[data-again]', s).onclick = () => { s.innerHTML = ''; wish(n); };
+    if (n) $('[data-again]', s).onclick = () => { s.innerHTML = ''; wish(n); };
   };
   cv.onclick = next; $('button', s).onclick = summary;
   live(cv, 400, (g, W, Hh, t, dt) => {
@@ -265,10 +284,10 @@ function fillCards(root) {
   for (const c of root.querySelectorAll('[data-shape]')) fill(c, c.dataset.shape, '#4a3a4e');
 }
 /** Auswahl mehrerer Katzen, z. B. fürs Team oder als Gäste */
-function pickCats({ title, text, max, current, done }) {
+function pickCats({ title, text, max, current, done, ok = 'Fertig' }) {
   const pick = [...current], own = CATS.filter((c) => state.cats[c.id]);
   sheet(`<h2>${title}</h2><p>${text}</p><div class="grid picks">${own.map((c) => card(c)).join('')}</div><button class="btn" data-ok></button>`, (s, close) => {
-    const mark = () => { for (const b of s.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', pick.includes(b.dataset.cat)); const b = $('[data-ok]', s); b.textContent = `Fertig (${pick.length}/${max})`; b.disabled = !pick.length; };
+    const mark = () => { for (const b of s.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', pick.includes(b.dataset.cat)); const b = $('[data-ok]', s); b.textContent = max > 1 ? `${ok} (${pick.length}/${max})` : ok; b.disabled = !pick.length; };
     fillCards(s); mark(); const base = s.onclick;
     s.onclick = (e) => { const b = e.target.closest('[data-cat]'); if (b) { const id = b.dataset.cat, i = pick.indexOf(id); play('tap'); if (i >= 0) pick.splice(i, 1); else { if (pick.length >= max) pick.shift(); pick.push(id); } mark(); } else if (e.target.closest('[data-ok]')) { close(); done(pick); } else base(e); };
   });
@@ -292,34 +311,41 @@ function detail(id) {
     const bg = cached(c.theme, 0.7); let love = 0;
     const cv = $('canvas', s); cv.onclick = () => { love = 1.5; world.onPet(id); };
     live(cv, 360, (g, W, Hh, t, dt) => { love -= dt; bg(g, W, Hh); shadow(g, W / 2, Hh - 24, 58); place(g, W / 2, Hh - 24, Math.min(1.5, Hh / 160), () => drawCat(g, c, { t: t + 4, mood: love > 0 ? 'happy' : '', idle: true })); });
-    $('[data-pick]', s).onclick = () => { state.companion = id; persist(); play('meow'); close(); toast(`${c.name} kommt mit!`); if (page !== 'wiese') { const y = $('#screen').scrollTop; go(page); $('#screen').scrollTop = y; } };
+    $('[data-pick]', s).onclick = () => { state.companion = id; persist(); play('froh', id); close(); toast(`${c.name} kommt mit!`); if (page !== 'wiese') { const y = $('#screen').scrollTop; go(page); $('#screen').scrollTop = y; } };
   });
 }
 
 /* ---------- Minispiele ---------- */
-const PLAY = ['takt', 'wahl', 'resort', 'fische', 'lauf', 'streicheln'];
+const PLAY = ['schnee', 'takt', 'wahl', 'resort', 'fische', 'lauf', 'streicheln'];
+/** Die Schneeballschlacht braucht Schnee, auch im Sommer */
+const gameTheme = (id) => (id === 'schnee' && !THEMES[theme()].snow ? 'winter' : theme());
 const NAME = (id) => (id === 'resort' ? 'Pfotenresort' : GAMES[id].name);
 /** Vier Katzen für den Pfotentakt: eigene Auswahl, dann Begleiterin, dann Nachbarskatzen als Aushilfe */
 function team() { const own = (id) => state.cats[id]; return [...new Set([...state.team.filter(own), state.companion, ...Object.keys(state.cats).reverse(), ...CATS.map((c) => c.id)])].slice(0, 4); }
 function games(s) {
-  const c = CAT[state.companion], info = { takt: state.takt ? `${state.takt} von ${LEVELS} Leveln` : 'Neu', wahl: state.best.wahl ? `${state.best.wahl}× gewonnen` : 'Neu', resort: `${guests(state).length} Gäste` };
+  const c = CAT[state.companion], info = { takt: state.takt ? `${state.takt} von ${LEVELS} Leveln` : 'Neu', wahl: state.best.wahl ? `${state.best.wahl}× gewonnen` : 'Neu', resort: `${guests(state).length} Gäste`, schnee: state.best.schnee ? `${state.best.schnee}× gewonnen` : 'Neu' };
   s.innerHTML = `<div class="head"><h1>Minispiele</h1><span>mit ${c.name}</span></div>` + PLAY.map((id) => `<button class="gamecard" data-g="${id}"><canvas aria-hidden="true"></canvas><span><b>${NAME(id)}</b>${info[id] ?? (state.best[id] ? `Rekord ${state.best[id]}` : 'Neu')}</span></button>`).join('')
     + '<button class="btn alt" data-swap style="width:100%">Andere Katze mitnehmen</button>';
   for (const b of s.querySelectorAll('[data-g]')) gameArt($('canvas', b), b.dataset.g);
   s.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; play('tap'); if (b.dataset.g === 'resort') openResort(); else if (b.dataset.g) gameIntro(b.dataset.g); else if ('swap' in b.dataset) go('katzen'); };
 }
 function gameArt(cv, id, floorPad = 58) {
-  const bg = cached(theme(), 0.5), c = CAT[state.companion], h = state.hero, crew = team().map((q) => CAT[q]);
+  const bg = cached(gameTheme(id), 0.5), c = CAT[state.companion], h = state.hero, crew = team().map((q) => CAT[q]);
   live(cv, 380, (g, W, Hh, t) => {
     bg(g, W, Hh); const f = Hh - floorPad, put = (x, s, fn, y = f) => { shadow(g, x, y, 30 * s); place(g, x, y, s, fn); };
     if (id === 'fische') { [[60, 0], [120, 1.4], [260, 2.2], [325, 0.7]].forEach(([x, o]) => place(g, x, ((t * 60 + o * 60) % (Hh + 30)) - 15, 1, () => { g.rotate(-1.2); prop(g, o === 2.2 ? 'goldfisch' : 'fisch'); })); put(172, 0.7, () => H.drawHero(g, h, { t, arms: 'wave' })); put(228, 0.56, () => drawCat(g, c, { t, mood: 'happy' })); }
     if (id === 'lauf') { put(120, 0.66, () => H.drawHero(g, h, { t, moving: true, phase: t * 13, face: 'right' })); put(205, 0.58, () => drawCatWalk(g, c, { phase: t * 14 })); place(g, 292, f - 14 - Math.abs(Math.sin(t * 4)) * 14, 0.9, () => { g.rotate(t * 6); prop(g, 'wolle1'); }); }
     if (id === 'streicheln') { put(155, 0.7, () => H.drawHero(g, h, { t, face: 1, arms: 'pet' })); put(216, 0.62, () => drawCat(g, c, { t, mood: 'happy' })); [0, 0.5].forEach((o) => { const k = (t * 0.6 + o) % 1; place(g, 240 + o * 30, f - 66 - k * 30, 0.7, () => { g.globalAlpha = 1 - k; blob(g, HEART, '#ea5f78', 2.2); }); }); }
-    if (id === 'takt') { g.fillStyle = 'rgba(214,72,82,.55)'; g.fillRect(150, f - 66, 46, 78); const u = (t * 1.7) % 1, hop = Math.sin(u * Math.PI) * 18; crew.slice(0, 2).forEach((q, i) => put(64 + i * 52, 0.56, () => drawCat(g, q, { t, pose: i && u < 0.3 ? 'swipe' : 'side' }), f - 8 + i * 12)); ['maus', 'gurke', 'staub'].forEach((q, i) => { const x = 330 - i * 62 - (u > 0.5 ? (u - 0.5) * 2 : 0) * 20; put(x, 1, () => { g.translate(0, -hop); prop(g, q); }); }); }
+    if (id === 'takt') { const u = (t * 1.7) % 1, beat = (1 - u) ** 2; dot(g, 206, f + 1, 27 + beat * 5, 9 + beat * 2, 'rgba(255,214,120,.85)'); dot(g, 206, f + 1, 21 + beat * 4, 6.500 + beat * 1.500, '#d64852'); const hop = Math.sin(u * Math.PI) * 18; crew.slice(0, 2).forEach((q, i) => put(64 + i * 52, 0.56, () => drawCat(g, q, { t, pose: i && u < 0.3 ? 'swipe' : 'side' }), f - 8 + i * 12)); ['maus', 'gurke', 'staub'].forEach((q, i) => { const x = 330 - i * 62 - (u > 0.5 ? (u - 0.5) * 2 : 0) * 20; put(x, 1, () => { g.translate(0, -hop); prop(g, q); }); }); }
     if (id === 'wahl') { put(190, 0.86, () => prop(g, 'buehne'), f + 6); put(152, 0.52, () => drawCat(g, c, { t, mood: Math.sin(t * 3) > 0 ? 'happy' : '' }), f - 14 - Math.abs(Math.sin(t * 3)) * 7); put(232, 0.52, () => drawCat(g, c.id === 'stella' ? CAT.sakura : CAT.stella, { t: t + 1 }), f - 14 - Math.abs(Math.cos(t * 3)) * 7); put(60, 0.6, () => H.drawHero(g, h, { t, arms: 'cheer' })); }
+    if (id === 'schnee') {
+      const foe = c.id === 'flocke' ? CAT.bommel : CAT.flocke, u = (t * 0.55) % 1, left = Math.floor(t * 0.55) % 2 === 0;
+      for (const [q, x, d, up] of [[c, 78, 1, left], [foe, 302, -1, !left]]) { const e = up ? Math.sin(Math.min(1, u * 1.6) * Math.PI) : 0; g.save(); g.beginPath(); g.rect(x - 90, 0, 180, f + 4); g.clip(); place(g, x, f + 22 - e * 24, 0.62, () => drawCat(g, q, { t, dir: d, pose: e > 0.5 ? 'swipe' : 'side' })); g.restore(); place(g, x + d * 16, f + 10, 0.74, () => prop(g, 'wall3')); }
+      if (u > 0.3 && u < 0.9) { const k = (u - 0.3) / 0.6, x = left ? 100 + 180 * k : 280 - 180 * k; place(g, x, f - 52 - Math.sin(k * Math.PI) * 26, 0.95, () => { g.rotate(t * 9); prop(g, 'schneeball'); }); }
+    }
     if (id === 'resort') { put(86, 0.95, () => prop(g, 'kratzbaum')); put(186, 0.95, () => prop(g, 'korb')); place(g, 186, f - 9, 0.5, () => drawCat(g, c, { t, pose: 'sleep' })); put(290, 0.95, () => prop(g, 'feuer')); put(330, 0.5, () => drawCat(g, crew[1], { t, pose: 'side', dir: -1 })); }
   });
-  H.load(['fisch', 'goldfisch', 'wolle1', 'maus', 'gurke', 'staub', 'buehne', 'kratzbaum', 'korb', 'feuer'].map((n) => `welt/${n}`));
+  H.load(['fisch', 'goldfisch', 'wolle1', 'maus', 'gurke', 'staub', 'buehne', 'kratzbaum', 'korb', 'feuer', 'wall3', 'schneeball'].map((n) => `welt/${n}`));
 }
 function gameIntro(id) {
   const g = GAMES[id], row = '<div class="row"><button class="btn alt" data-close>Zurück</button><button class="btn" data-go>Los geht’s</button></div>'; let level = Math.min(LEVELS, state.takt + 1);
@@ -342,6 +368,7 @@ function settle(id, game) {
     return { title: r.won ? `Level ${n} geschafft!` : 'Die Störenfriede waren schneller', text: `${r.hits} von ${r.all} getroffen, ${r.perfect} davon perfekt. Längste Serie: ${r.best}.`, stars: r.stars, coins: r.won ? (first ? 100 : 20 + r.stars * 10) : Math.min(15, Math.floor(r.hits / 4)), love: r.hits > 5, next: r.won && n < LEVELS ? n + 1 : 0, cats: game.team.map((c) => c.id).filter((q) => state.cats[q]) };
   }
   if (id === 'wahl') { const r = game.result(); if (r.won) state.best.wahl = (state.best.wahl ?? 0) + 1; return { title: r.won ? `${CAT[r.own].name} ist Katze der Herzen!` : `${CAT[r.champion].name} gewinnt die Wahl`, text: r.won ? 'Drei Siege in Folge, das ganze Dorf jubelt.' : r.rounds ? `${CAT[r.own].name} hat ${r.rounds === 1 ? 'eine Runde' : 'zwei Runden'} gewonnen.` : `${CAT[r.own].name} ist früh ausgeschieden, aber der Trostpreis schmeckt.`, coins: r.coins, love: true }; }
+  if (id === 'schnee') { const r = game.result(), foe = CAT[r.foe].name, me = CAT[state.companion].name; if (r.won) state.best.schnee = (state.best.schnee ?? 0) + 1; return { title: r.won ? `${me} gewinnt!` : r.draw ? 'Unentschieden' : `${foe} war schneller`, text: r.won ? `${r.lives === 3 ? 'Ohne einen einzigen Treffer! ' : ''}${foe} schüttelt sich den Schnee aus dem Fell.` : `${me} hat ${r.hits} von 3 Treffern geschafft. Achte darauf, ob ${foe} einen Ball in der Pfote hat oder nur Schneestaub aufwirbelt.`, coins: r.coins, love: true }; }
   const score = game.score, record = score > (state.best[id] ?? 0); if (record) state.best[id] = score;
   return { title: record ? 'Neuer Rekord!' : score ? 'Gut gespielt!' : 'Das üben wir noch', text: `${score} ${GAMES[id].unit}${record ? '' : `, dein Rekord ist ${state.best[id] ?? 0}`}`, coins: GAMES[id].coins(score), love: score > 0 };
 }
@@ -350,7 +377,7 @@ function startGame(id, { level = 1 } = {}) {
   s.innerHTML = `<canvas aria-label="${GAMES[id].name}"></canvas><div class="stagehud"><span id="gt" hidden></span><span id="gs" hidden></span><button class="btn alt">Beenden</button></div>`;
   const leave = () => { s.hidden = true; s.innerHTML = ''; hubMusic(); go(page); }, set = (q, v) => { const e = $(q); if (e.textContent !== v) { e.textContent = v; e.hidden = !v; } };
   const stop = runGame($('canvas', s), id, {
-    hero: state.hero, catId: state.companion, theme: theme(), level, expert: state.hard, team: crew,
+    hero: state.hero, catId: state.companion, theme: gameTheme(id), level, expert: state.hard, team: crew,
     onTick: (a, b) => { set('#gt', a); set('#gs', b); },
     onEnd: (game) => {
       const r = settle(id, game); if (CAT[state.companion].type === 'klassik') r.coins = Math.round(r.coins * 1.1); const who = r.cats ?? [state.companion], c = CAT[who[0]]; let up = '';
@@ -395,7 +422,7 @@ function profile(s) {
   s.innerHTML = `<div class="head"><h1></h1></div>
     <div class="panel"><canvas style="width:100%;height:190px;border-radius:14px" aria-hidden="true"></canvas><button class="btn" data-edit>Figur ändern</button></div>
     <div class="panel"><h2>Jahreszeit</h2><p>Automatisch folgt dem Kalender. Alles andere ist eine Vorschau für Welt und Banner.</p><div class="opts">${[['auto', 'Automatisch'], ...Object.entries(THEMES).filter(([, v]) => v.from).map(([k, v]) => [k, v.name])].map(([k, v]) => `<button data-theme-id="${k}" aria-pressed="${state.theme === k}">${v}</button>`).join('')}</div></div>
-    <div class="panel"><h2>Code einlösen</h2><p>Zum Testen: Eine Zahl und PAWLI, zum Beispiel 100PAWLI, schreibt dir genauso viele Pawli gut.</p><form class="row code"><input type="text" id="code" aria-label="Code" placeholder="100PAWLI" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn">Einlösen</button></form></div>
+    <div class="panel"><h2>Code einlösen</h2><form class="row code"><input type="text" id="code" aria-label="Code" placeholder="100PAWLI" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn">Einlösen</button></form></div>
     <div class="panel"><h2>Spielstand</h2><p>${num(state.pulls)} Wünsche bisher. ${saveOk ? 'Der Stand liegt nur auf diesem Gerät.' : 'Dieser Browser erlaubt kein Speichern, der Stand geht beim Schließen verloren.'}</p><div class="opts"><button data-sound aria-pressed="${state.sound}">Töne ${state.sound ? 'an' : 'aus'}</button><button data-music aria-pressed="${state.music}">Musik ${state.music ? 'an' : 'aus'}</button><button data-wipe>Neu anfangen</button></div></div>${inApp ? '<div class="panel" data-version></div>' : ''}`;
   if (inApp) versionPanel($('[data-version]', s));
   $('h1', s).textContent = state.hero.name;
@@ -439,7 +466,7 @@ function editor() {
 const inApp = /SamtpfotenApp/.test(navigator.userAgent); let fresh = false;
 const ask = (what) => fetch(`app/${what}`, { cache: 'no-store' }).then((r) => r.text(), () => 'fehler');
 /** Die App ruft das auf, sobald eine neue Version fertig geladen ist */
-window.updateDa = () => { if (fresh) return; fresh = true; if (page === 'profil' && $('#editor').hidden) go('profil'); toast('Eine neue Version ist da. Du startest sie im Profil.'); };
+window.updateDa = () => { if (fresh) return; fresh = true; if (page === 'profil' && $('#editor').hidden) go('profil'); toast('Eine neue Version ist da. Tippe oben auf deinen Namen, um sie zu starten.'); };
 async function versionPanel(box) {
   const v = await fetch('version.json', { cache: 'no-store' }).then((r) => r.json(), () => null);
   box.innerHTML = `<h2>Version</h2><p>${fresh ? 'Eine neue Version ist fertig geladen. Dein Spielstand bleibt erhalten.' : `Du spielst Version ${v?.name ?? 'unbekannt'}. Neue Versionen lädt die App von selbst.`}</p><button class="btn${fresh ? '' : ' alt'}" data-update>${fresh ? 'Neue Version starten' : 'Jetzt nachsehen'}</button>`;
@@ -474,18 +501,91 @@ function shop() {
     }
   };
 }
-function welcome() {
-  play('meow'); claimDaily(state, new Date()); persist();
-  sheet(`<canvas aria-hidden="true"></canvas><h2>${CAT[STARTER].name} läuft dir zu!</h2><p>Zieh mit dem Finger über die Wiese, um zu laufen, und tippe Katzen an, um sie zu streicheln, zu füttern und mit ihnen zu spielen. Am Brunnen kannst du dir neue Katzen wünschen, im Haus wartet dein eigenes Resort, und auf den Bänken könnt ihr euch ausruhen. ${num(state.coins)} Pawli hast du schon.</p><button class="btn" data-close>Los geht’s</button>`, (s) => { const bg = cached(theme(), 0.7); live($('canvas', s), 360, (g, W, Hh, t) => { bg(g, W, Hh); place(g, W / 2, Hh - 24, 1.4, () => drawCat(g, CAT[STARTER], { t, mood: t % 3 > 2 ? 'happy' : '' })); }); });
+/** Kurze Einführung, jederzeit zu überspringen und über das „?“ wiederholbar */
+function intro(first = false) {
+  let i = 0;
+  sheet('<div data-step></div><div class="row"><button class="btn alt" data-close>Überspringen</button><button class="btn" data-next>Weiter</button></div>', (s, close) => {
+    const show = () => { const q = INTRO[i]; $('[data-step]', s).innerHTML = `<div class="step"><img src="assets/welt/${q.icon}.png" alt=""><h2>${first && !i ? `${CAT[STARTER].name} läuft dir zu!` : q.title}</h2><p>${q.text}</p><div class="dots" aria-label="Schritt ${i + 1} von ${INTRO.length}">${INTRO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>`; $('[data-next]', s).textContent = i === INTRO.length - 1 ? 'Los geht’s' : 'Weiter'; $('[data-close]', s).hidden = i === INTRO.length - 1; };
+    show(); const base = s.onclick, end = () => { close(); if (first) daily(); };
+    s.onclick = (e) => { if (e.target.closest('[data-next]')) { play('tap'); if (++i < INTRO.length) show(); else end(); } else if (e.target.closest('[data-close]')) end(); else if (e.target !== s) base(e); };
+    s.onkeydown = (e) => { if (e.key === 'Escape') end(); };
+  });
+}
+function welcome() { play('meow', STARTER); claimDaily(state, new Date()); persist(); intro(true); }
+
+/* ---------- Hilfe ---------- */
+function help() {
+  const open = page === 'wiese' ? 'wiese' : page === 'profil' ? 'laden' : page;
+  sheet(`<h2>Wie geht das?</h2><div class="help">${HELP.map((h) => `<details name="hilfe" ${h.id === open ? 'open' : ''}><summary><img src="assets/welt/${h.icon}.png" alt="">${h.title}</summary>${h.text.map((q) => `<p>${q}</p>`).join('')}</details>`).join('')}</div><div class="row"><button class="btn alt" data-intro>Einführung</button><button class="btn" data-close>Alles klar</button></div>`, (s, close) => { $('[data-intro]', s).onclick = (e) => { e.stopPropagation(); play('tap'); close(); intro(); }; });
+}
+
+/* ---------- Infobrett ---------- */
+let board = [];
+const unread = (n) => !state.news.includes(n.id), day = (d) => new Date(`${d}T12:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+function newsDot() { const n = board.filter(unread).length, b = $('#news'); b.classList.toggle('dot', n > 0); b.setAttribute('aria-label', n ? `Infobrett, ${n} neu` : 'Infobrett'); }
+const getNews = async () => { try { board = await loadNews(); } catch { /* ohne Nachrichten bleibt das Brett leer */ } newsDot(); };
+async function news() {
+  await getNews();
+  // Titel und Texte kommen aus einer Datei: nur als Text einsetzen, nie als HTML
+  const fill = (el, q) => { for (const [k, v] of Object.entries(q)) { const e = $(`[data-${k}]`, el); if (e) e.textContent = v ?? ''; } };
+  sheet('<div data-body></div><div class="row"><button class="btn alt" data-list hidden>Alle Nachrichten</button><button class="btn" data-close>Schließen</button></div>', (s) => {
+    const body = $('[data-body]', s), back = $('[data-list]', s), pic = (n) => (/^news\/bilder\/[\w.-]+\.(png|svg)$/.test(n.bild ?? '') ? n.bild : '');
+    const list = () => {
+      back.hidden = true; body.innerHTML = `<h2>Infobrett</h2>${board.length ? '' : '<p>Gerade hängt hier nichts.</p>'}<div class="posts">${board.map((n, i) => `<button data-i="${i}" class="${unread(n) ? 'new' : ''}">${pic(n) ? `<img src="${pic(n)}" alt="">` : ''}<span class="post"><small><i data-art></i><span data-tag></span></small><b data-titel></b><span data-kurz></span></span></button>`).join('')}</div>`;
+      for (const b of body.querySelectorAll('[data-i]')) { const n = board[b.dataset.i]; fill(b, { art: n.art, tag: day(n.ab), titel: n.titel, kurz: n.kurz }); b.onclick = () => { play('tap'); one(n); }; }
+    };
+    const one = (n) => { if (unread(n)) { state.news = [...state.news, n.id].slice(-200); persist(); newsDot(); } back.hidden = false; body.innerHTML = `<article>${pic(n) ? `<img src="${pic(n)}" alt="">` : ''}<small><i data-art></i><span data-tag></span></small><h2 data-titel></h2></article>`; const a = body.firstChild; fill(a, { art: n.art, tag: day(n.ab), titel: n.titel }); for (const q of [n.text ?? []].flat()) { const p = document.createElement('p'); p.textContent = q; a.append(p); } s.firstChild.scrollTop = 0; };
+    back.onclick = (e) => { e.stopPropagation(); play('tap'); list(); }; list();
+  });
+}
+
+/* ---------- Fährten-Dienst ---------- */
+function scoutSheet() {
+  tend(); const q = state.scout;
+  if (!q) { pickCats({ title: 'Wer geht auf Fährte?', text: 'Die Katze sammelt 24 Stunden lang die Hälfte der Pawli ein, die auf der Wiese auftauchen, auch während du nicht spielst. Dabei gewinnt sie dich langsam lieber und bleibt für alles andere da.', max: 1, current: [state.companion], ok: 'Losschicken', done: ([id]) => { startScout(state, id, new Date()); persist(); play('froh', id); toast(`${CAT[id].name} nimmt die Fährte auf!`); } }); return; }
+  const c = CAT[q.id], left = Math.max(0, q.until - Date.now()), h = Math.floor(left / 3600e3), m = Math.ceil((left % 3600e3) / 6e4);
+  sheet(`<canvas aria-hidden="true"></canvas><h2>${c.name} ist auf Fährte</h2><div class="big">${PAWLI}${num(q.sum)}</div><p style="text-align:center">Schon gutgeschrieben. Noch ${h ? `${h} ${h === 1 ? 'Stunde' : 'Stunden'} und ` : ''}${m} ${m === 1 ? 'Minute' : 'Minuten'}.</p><div class="row"><button class="btn alt" data-stop>Dienst beenden</button><button class="btn" data-close>Weiter so</button></div>`, (s, close) => {
+    const bg = cached(theme(), 0.7); live($('canvas', s), 360, (g, W, Hh, t) => { bg(g, W, Hh); place(g, W / 2 + 74, Hh - 22, 1, () => prop(g, 'katzenhaus')); shadow(g, W / 2 - 34, Hh - 20, 40); place(g, W / 2 - 34, Hh - 20, 1.05, () => drawCat(g, c, { t, pose: t % 5 < 2 ? 'eat' : 'side' })); for (let i = 0; i < 3; i++) place(g, W / 2 - 150 + i * 32, Hh - 30 - Math.abs(Math.sin(t * 2 + i)) * 5, 0.4, () => prop(g, 'pawli')); });
+    $('[data-stop]', s).onclick = (e) => { e.stopPropagation(); tend(); const sum = state.scout?.sum ?? q.sum; state.scout = null; persist(); play('meow', c.id); close(); toast(`${c.name} ist zurück und hat ${num(sum)} Pawli gesammelt.`); };
+  });
+}
+/** Verdienst des Fährten-Dienstes nachtragen. back: nach einer Pause kurz erzählen, was dazukam */
+function tend(back = false) {
+  const q = tendScout(state, new Date()); if (!q || !(q.coins || q.heart || q.done)) return; persist(); const n = CAT[q.id].name;
+  const text = q.done ? `${n} ist vom Fährten-Dienst zurück: ${num(q.sum)} Pawli!` : back && q.coins >= 10 ? `${n} hat inzwischen ${q.coins} Pawli gesammelt.` : q.heart ? `${n} hat dich noch lieber gewonnen!` : ''; if (text) setTimeout(() => toast(text), back ? 2700 : 0);
+}
+
+/* ---------- Geschichten (Vorschau) ---------- */
+function stories(s) {
+  s.innerHTML = `<div class="head"><h1>Geschichten</h1></div><div class="panel story"><canvas aria-hidden="true"></canvas><span class="soon">Bald</span><h2>Das erste Kapitel wird gerade geschrieben</h2><p>Hier erlebst du bald Geschichten zum Mitlesen: über deine Figur, ihre Katzen und alle, die ihnen unterwegs begegnen.</p></div>
+    ${[1, 2, 3].map((n) => `<div class="chapter"><b>Kapitel ${n}</b><span>???</span></div>`).join('')}`;
+  const bg = cached(theme(), 0.62), c = CAT[state.companion]; let shade = null;
+  live($('canvas', s), 360, (g, W, Hh, t) => {
+    bg(g, W, Hh); const f = Hh - 54, q = (shade ??= document.createElement('canvas')), k = g.getTransform().a; if (q.width !== Math.round(W * k)) { q.width = Math.round(W * k); q.height = Math.round(Hh * k); }
+    // Figuren als Schattenriss, dazwischen erscheint die eigene Katze
+    const o = q.getContext('2d'); o.setTransform(k, 0, 0, k, 0, 0); o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, Hh); place(o, 92, f + 4, 1.05, () => H.drawHero(o, state.hero, { t, face: 1 })); place(o, 268, f + 4, 0.9, () => drawCat(o, CAT.stella, { t, pose: 'side', dir: -1 })); o.globalCompositeOperation = 'source-in'; o.fillStyle = '#2d2340'; o.fillRect(0, 0, W, Hh); g.globalAlpha = 0.9; g.drawImage(q, 0, 0, W, Hh); g.globalAlpha = 1;
+    place(g, 180, f + 6, 0.62, () => drawCat(g, c, { t, idle: true }));
+    const b = new Path2D(); b.roundRect(12, Hh - 52, W - 24, 42, 14); blob(g, b, 'rgba(255,250,240,.96)', 2); for (let i = 0; i < 3; i++) dot(g, W / 2 - 16 + i * 16, Hh - 31 - Math.max(0, Math.sin(t * 3.4 - i * 0.7)) * 5, 4.2, 4.2, '#75606a');
+  });
+}
+
+/* ---------- Tagesgeschenk ---------- */
+function daily() {
+  if (!state.hero) return; const now = new Date(), n = claimDaily(state, now), f = claimFest(state, now); if (!n && !f) return; persist();
+  if (!f) { toast(`Tagesgeschenk: ${n} Pawli`); return; } play('reveal4');
+  if (busy() || !$('#sheet').hidden) { toast(`${f.ticket ? 'Ein Pfotenticket und ' : ''}${num(n + f.coins)} Pawli sind für dich da!`); return; }
+  const left = festDays(now), next = left > 1 ? `Bis Neujahr gibt es jeden Tag ${num(f.coins)} Pawli extra.` : 'Das war das letzte Festtagsgeschenk. Ein frohes neues Jahr!';
+  sheet(`<div class="step">${f.ticket ? '<img class="wide" src="assets/welt/ticket.png" alt=""><h2>Ein Pfotenticket für dich!</h2><p>Damit suchst du dir am Wunschbrunnen eine Katze mit 5 Sternen aus. Es verfällt nicht.</p>' : '<img src="assets/welt/geschenk.png" alt=""><h2>Dein Festtagsgeschenk</h2>'}<div class="big">${PAWLI}+${num(n + f.coins)}</div><p>${next}</p></div><div class="row">${f.ticket ? '<button class="btn alt" data-go>Zum Wunschbrunnen</button>' : ''}<button class="btn" data-close>Danke!</button></div>`, (s, close) => { const b = $('[data-go]', s); if (b) b.onclick = (e) => { e.stopPropagation(); close(); play('tap'); go('wuenschen'); }; });
 }
 
 /* ---------- Start ---------- */
-function daily() { if (!state.hero) return; const n = claimDaily(state, new Date()); if (n) { persist(); toast(`Tagesgeschenk: ${n} Pawli`); } }
 setSound(state.sound); setMusic(state.music); applyTheme();
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(state); else { daily(); applyTheme(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(state); else { daily(); tend(true); applyTheme(); } });
+setInterval(() => { if (!document.hidden) tend(); }, 60000);
 document.fonts?.load('800 20px "Baloo 2"');
 $('#toast').textContent = 'Die Katzen wachen auf …'; $('#toast').classList.add('on');
 await Promise.race([Promise.all([H.load([...themeSprites(theme()).slice(0, 4), `katzen/${state.companion}`]), state.hero && H.heroReady(state.hero)]), new Promise((r) => setTimeout(r, 6000))]);
 $('#toast').classList.remove('on');
-if (state.hero) { avatar(); go('wiese'); daily(); } else editor();
+if (state.hero) { avatar(); go('wiese'); daily(); tend(true); } else editor();
+getNews();
 if (inApp) ask('bereit').then((a) => a === 'neu' && window.updateDa());
