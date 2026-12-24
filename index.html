@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Samtpfoten</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#44303f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="app">
+  <canvas id="world" aria-label="Spielwelt. Ziehen zum Laufen, tippen auf Katzen zum Streicheln."></canvas>
+  <header id="hud">
+    <span id="who"></span>
+    <span class="coins" id="coins" aria-label="Pawli"></span>
+  </header>
+  <button id="action" class="btn" hidden></button>
+  <button id="buddy" hidden><canvas></canvas></button>
+  <section id="catbar" aria-label="Interaktionen" hidden></section>
+  <section id="screen" class="screen" hidden></section>
+  <nav id="nav"></nav>
+  <section id="editor" class="screen full" hidden></section>
+  <section id="pull" class="stage" hidden></section>
+  <section id="resort" class="stage" hidden></section>
+  <section id="game" class="stage" hidden></section>
+  <div id="sheet" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</main>
+<noscript>Dieses Spiel braucht JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

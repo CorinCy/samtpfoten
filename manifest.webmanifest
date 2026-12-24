@@ -1,0 +1,11 @@
+{
+  "name": "Samtpfoten",
+  "short_name": "Samtpfoten",
+  "lang": "de",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#44303f",
+  "theme_color": "#44303f",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
