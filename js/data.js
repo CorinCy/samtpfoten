@@ -129,3 +129,12 @@ export const SHOP = [
   { kind: 'outfit', id: 'weste', price: 500 }, { kind: 'outfit', id: 'katze', price: 700 }, { kind: 'outfit', id: 'fell', price: 700 }, { kind: 'outfit', id: 'sternen', price: 1000 },
   { kind: 'extra', id: 'strohhut', price: 250 }, { kind: 'extra', id: 'weihnachtsmuetze', price: 300 }, { kind: 'extra', id: 'kopfhoerer', price: 350 }, { kind: 'extra', id: 'hexenhut', price: 400 }, { kind: 'extra', id: 'krone', price: 1200 },
 ];
+
+// Glanz-Tricks: Interaktionen, die jedes Veli lernen kann. Die Szenen dazu stehen in js/interact.js unter demselben Namen.
+// price: im Laden zu kaufen, level: Belohnung für dieses Level im Pfotentakt, theme: Belohnung für die vollständige Sammlung dieses Themas
+export const LADUNG = 500; // Preis einer Glanz-Ladung
+export const GLANZ = {
+  oiiai: { name: 'OIIAI', icon: 'oiiai', text: 'Springt hoch und dreht sich zweimal um sich selbst.', how: 'Belohnung für Level 10 im Pfotentakt', level: 10 },
+  peace: { name: 'Peace Out', icon: 'peace', text: 'Zeigt das Peace-Zeichen, löst sich in Luft auf und ist plötzlich wieder da.', how: 'Im Laden erhältlich', price: 1000 },
+  time: { name: 'It’s Time', icon: 'uhr', text: 'Holt eine Taschenuhr hervor und macht dir klar, wie spät es ist.', how: 'Belohnung für alle Weihnachts-Veli', theme: 'weihnachten' },
+};

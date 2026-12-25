@@ -9,17 +9,20 @@ export const EYES = ['#8a5a34', '#5f9a4a', '#4486c4', '#8f63c6', '#d08a3c', '#64
 export const CLOTHES = ['#cc5562', '#e08a3c', '#e8bd52', '#5f9d5c', '#46988c', '#5279c0', '#7f65b4', '#dd84a4', '#605769', '#a8713f'];
 export const HAIR = { wellen: 'Wellen', bob: 'Bob', lang: 'Lang', kurz: 'Kurz', zoepfe: 'Zöpfe', dutt: 'Dutt', locken: 'Locken', pferdeschwanz: 'Pferdeschwanz', doppeldutt: 'Doppeldutt', flechtzopf: 'Flechtzopf', hime: 'Glatt mit Pony', strubbel: 'Strubbelig', braids: 'Braids', undercut: 'Undercut', igel: 'Stachelig', scheitel: 'Seitenscheitel', vorhang: 'Mittelscheitel' };
 export const OUTFITS = { mantel: 'Jacke', hoodie: 'Hoodie', kleid: 'Kleid', latzhose: 'Latzhose', umhang: 'Umhang', strick: 'Norwegerpulli', daunen: 'Daunenjacke', matrose: 'Matrosenkleid', yukata: 'Yukata', regen: 'Regenmantel', sommer: 'T-Shirt & Shorts', cafe: 'Café-Kleid', pyjama: 'Pfoten-Pyjama', blazer: 'Schuluniform', katze: 'Katzenkostüm', fell: 'Wintermantel', sternen: 'Sternenkleid', vahti: 'Vahti-Uniform', hemd: 'Karohemd', college: 'Collegejacke', weste: 'Weste mit Fliege' };
+// So heißen die Stücke, wenn die männliche Figur sie trägt. Der Schnitt dazu steht in OUTFITS_M (tools/art/hero.js).
+const OUTFITS_M = { kleid: 'Hemd & Hosenträger', matrose: 'Matrosenanzug', cafe: 'Barista-Schürze', sternen: 'Sternenmantel' };
+export const outfitName = (id, figur) => (figur === 'm' && OUTFITS_M[id]) || OUTFITS[id];
 export const EXTRAS = { nichts: 'Nichts', muetze: 'Mütze', katzenohren: 'Katzenohren', brille: 'Brille', schleife: 'Schleife', blume: 'Blume', strohhut: 'Strohhut', kopfhoerer: 'Kopfhörer', hexenhut: 'Hexenhut', krone: 'Krone', weihnachtsmuetze: 'Weihnachts\u00admütze' };
 /** Ansprache und Gesicht der Figur. Texte richten sich über say() in js/text.js danach. */
 export const FIGUR = { w: 'Weiblich (sie)', m: 'Männlich (er)' };
 // Womit eine neue Figur anfängt. Beim Wechsel der Figur im ersten Editor kommt der andere Vorschlag.
 export const LOOK = { w: { hair: 'wellen', outfit: 'mantel', extra: 'muetze' }, m: { hair: 'scheitel', outfit: 'vahti', extra: 'nichts' } };
 // Schnitte, die der Zufall für männliche Figuren nimmt. Von Hand ist jede Mischung erlaubt.
-const CUT_M = { hair: ['undercut', 'igel', 'scheitel', 'vorhang', 'kurz', 'strubbel', 'locken', 'braids'], outfit: ['vahti', 'hemd', 'college', 'weste', 'mantel', 'hoodie', 'latzhose', 'umhang', 'strick', 'daunen', 'yukata', 'regen', 'sommer', 'pyjama', 'katze'], extra: ['nichts', 'muetze', 'katzenohren', 'brille', 'strohhut', 'kopfhoerer', 'hexenhut', 'krone', 'weihnachtsmuetze'] };
+const CUT_M = { hair: ['undercut', 'igel', 'scheitel', 'vorhang', 'kurz', 'strubbel', 'locken', 'braids'], extra: ['nichts', 'muetze', 'katzenohren', 'brille', 'strohhut', 'kopfhoerer', 'hexenhut', 'krone', 'weihnachtsmuetze'] };
 export const DEFAULT_HERO = { name: '', figur: 'w', skin: 0, hair: 'wellen', hairColor: 2, eyes: 1, outfit: 'mantel', outfitColor: 4, extra: 'muetze' };
 /** has(Art, Name): Gehört das Stück der Figur? Stücke aus dem Laden kommen erst nach dem Kauf vor. */
 export function randomHero(has = () => true, figur = 'w') {
-  const n = (a) => Math.floor(Math.random() * a.length), k = (kind, o) => { const l = Object.keys(o).filter((q) => has(kind, q) && (figur !== 'm' || CUT_M[kind].includes(q))); return l[n(l)]; };
+  const n = (a) => Math.floor(Math.random() * a.length), k = (kind, o) => { const l = Object.keys(o).filter((q) => has(kind, q) && (figur !== 'm' || !CUT_M[kind] || CUT_M[kind].includes(q))); return l[n(l)]; };
   return { figur, skin: n(SKIN), hair: k('hair', HAIR), hairColor: n(HAIR_COLORS), eyes: n(EYES), outfit: k('outfit', OUTFITS), outfitColor: n(CLOTHES), extra: k('extra', EXTRAS) };
 }
 
@@ -45,7 +48,7 @@ export const load = (names) => Promise.all(names.map((n) => img(n).done));
 
 /* ---------- Umgebung ---------- */
 // Diese Stücke haben ein verschneites Gegenstück unter assets/welt/schnee/
-export const SNOWY = ['brunnen', 'teich', 'tor', 'tafel', 'buehne', 'laterne', 'zaun', 'bank', 'stein', 'beet', 'stumpf', 'wegweiser', 'laube', 'katzenhaus', 'fass', 'kiste', 'laden', 'brett'];
+export const SNOWY = ['brunnen', 'teich', 'tor', 'tafel', 'buehne', 'laterne', 'zaun', 'bank', 'stein', 'beet', 'stumpf', 'wegweiser', 'laube', 'katzenhaus', 'fass', 'kiste', 'laden', 'brett', 'studio'];
 /** Umgebungsbild am Standpunkt (0, 0) zeichnen */
 export function prop(g, name, s = 1) {
   const b = img(`welt/${name}`).bmp, [w, h, ox, oy] = WELT[name];
@@ -66,7 +69,7 @@ export function dirOf(dx, dy, old = 0) {
 
 /* ---------- Katzen ---------- */
 const CC = { w: 208, h: 208, k: 2.85, ox: 104, oy: 190 }, CU = 2.5; // CU: Spieleinheiten je Zeicheneinheit
-export const CAT_POSE = { sit: 40, blink: 41, happy: 42, cross: 43, side: 44, sideBlink: 45, sideHappy: 46, back: 47, sleep: 48, sleep2: 49, jump: 50, swipe: 51, swipe2: 52, dance: 53, dance2: 54, eat: 55 };
+export const CAT_POSE = { sit: 40, blink: 41, happy: 42, cross: 43, side: 44, sideBlink: 45, sideHappy: 46, back: 47, sleep: 48, sleep2: 49, jump: 50, swipe: 51, swipe2: 52, dance: 53, dance2: 54, eat: 55, peace: 64, peace2: 65, uhr: 66, uhr2: 67, uhr3: 68, spiel: 58 };
 // Ruheanimationen je Typ: Zellen 56–59 (act) und 60–63 (act2), Bildfolge und Dauer eines Bildes
 const LOOP = [[0, 1, 2, 3], 0.2], SLOW = [[0, 1, 2, 3], 0.7], REACH = [[0, 1, 2, 2, 2, 2, 3, 0], 0.24];
 const PLAY = { klassik: [LOOP, SLOW], chonk: [[[0, 1, 2, 3], 0.17], SLOW], longboi: [REACH, [[0, 1, 2, 3], 0.45]], floof: [[[0, 1, 2, 3], 0.26], SLOW], smol: [[[0, 1, 2, 1], 0.17], [[0, 1, 2, 3], 0.15]], zoomie: [[[0, 1, 0, 1, 0, 1, 2, 3, 3], 0.13], REACH] };
@@ -78,8 +81,10 @@ function catCell(g, id, n, dir) {
   const s = CU / CC.k; g.save(); if (dir < 0) g.scale(-1, 1);
   g.drawImage(b, (n % 8) * CC.w, Math.floor(n / 8) * CC.h, CC.w, CC.h, -CC.ox * s, -CC.oy * s, CC.w * s, CC.h * s); g.restore();
 }
-/** Sitzende Katze, Höhe etwa 105. pose: Name aus CAT_POSE oder leer für vorn mit Stimmung */
-export function drawCat(g, cat, { t = 0, mood = '', pose = '', dir = 1, idle = false } = {}) {
+// Große Haltungen unter assets/katzen/foto: Zelle im Spritesheet → Platz im großen Bild
+const FOTO = { 64: 0, 65: 1, 67: 2, 46: 3, 48: 4, 53: 5, 52: 6, 58: 7 };
+/** Sitzende Katze, Höhe etwa 105. hd: Haltungen des Foto-Studios in groß. pose: Name aus CAT_POSE oder leer für vorn mit Stimmung */
+export function drawCat(g, cat, { t = 0, mood = '', pose = '', dir = 1, idle = false, hd = false } = {}) {
   let n = CAT_POSE[pose] ?? CAT_POSE.sit;
   if (!pose) n = mood === 'happy' ? 42 : mood === 'cross' ? 43 : t % 4.3 < 0.13 ? 41 : 40;
   if (pose === 'side') n = mood === 'happy' ? 46 : t % 4.1 < 0.13 ? 45 : 44;
@@ -93,7 +98,8 @@ export function drawCat(g, cat, { t = 0, mood = '', pose = '', dir = 1, idle = f
   g.save(); g.scale(1, breath);
   // Große Darstellung nimmt das große Bild, sobald es geladen ist
   const big = still && size > CC.k * 1.25 ? img(`katzen/gross/${cat.id}`).bmp : null;
-  if (big) { const w = big.width / 3, s = (CU / CC.k) * (CC.w / w); g.drawImage(big, (n - 40) * w, 0, w, big.height, -CC.ox * (CU / CC.k), -CC.oy * (CU / CC.k), w * s, big.height * s); } else catCell(g, cat.id, n, dir);
+  const foto = hd && FOTO[n] !== undefined ? img(`katzen/foto/${cat.id}`).bmp : null;
+  if (big) { const w = big.width / 3, s = (CU / CC.k) * (CC.w / w); g.drawImage(big, (n - 40) * w, 0, w, big.height, -CC.ox * (CU / CC.k), -CC.oy * (CU / CC.k), w * s, big.height * s); } else if (foto) { const w = foto.width / 4, i = FOTO[n], s = CU / CC.k; g.scale(dir < 0 ? -1 : 1, 1); g.drawImage(foto, (i % 4) * w, i > 3 ? w : 0, w, w, -CC.ox * s, -CC.oy * s, CC.w * s, CC.h * s); } else catCell(g, cat.id, n, dir);
   g.restore();
 }
 /** Laufende Katze. phase: 2π je Schrittfolge. dir: Richtung wie bei dirOf */
@@ -116,7 +122,10 @@ export async function catThumb(id, shape = '') {
 /* ---------- Figur ---------- */
 const HC = { w: 224, h: 256, k: 2.32, ox: 112, oy: 242 }, HU = 1.2;
 export const HERO_POSE = { idle: 40, blink: 45, blink45: 46, happy: 47, wave: 48, wave2: 49, up: 50, happy45: 51, pet: 52, cheer: 53, cheer2: 54, blink90: 55, sit: 56, sit2: 57, sitBlink: 58, sitHappy: 59, sitHappy2: 60, sitPet: 61 };
-const layersOf = (h, d) => [[`${d}haare_${h.hair}_hinten`, HAIR_COLORS[h.hairColor]], [`${d}haut_${h.outfit}`, SKIN[h.skin]], [`${d}augen${h.figur === 'm' ? '_m' : ''}`, EYES[h.eyes]], [`${d}kleidung_${h.outfit}`, CLOTHES[h.outfitColor]], [`${d}haare_${h.hair}_vorn`, HAIR_COLORS[h.hairColor]], ...(h.extra === 'nichts' ? [] : [[`${d}extra_${h.extra}`, HAIR_COLORS[h.hairColor]]])];
+// Haut der männlichen Figur: überall gleich, außer wo Arme oder Beine frei sind
+const HAUT_M = { sommer: 'sommer_m', yukata: 'yukata_m', cafe: 'cafe_m' };
+const wear = (id, figur) => (figur === 'm' ? `${id}_m` : id);
+const layersOf = (h, d) => [[`${d}haare_${h.hair}_hinten`, HAIR_COLORS[h.hairColor]], [`${d}haut_${h.figur === 'm' ? HAUT_M[h.outfit] ?? 'm' : h.outfit}`, SKIN[h.skin]], [`${d}augen${h.figur === 'm' ? '_m' : ''}`, EYES[h.eyes]], [`${d}kleidung_${wear(h.outfit, h.figur)}`, CLOTHES[h.outfitColor]], [`${d}haare_${h.hair}_vorn`, HAIR_COLORS[h.hairColor]], ...(h.extra === 'nichts' ? [] : [[`${d}extra_${h.extra}`, HAIR_COLORS[h.hairColor]]])];
 const keyOf = (h) => [h.figur === 'm', h.skin, h.hair, h.hairColor, h.eyes, h.outfit, h.outfitColor, h.extra].join();
 const colored = new Map(), looks = new Map();
 /** Eingefärbter Ausschnitt einer Ebene. Zuletzt benutzte bleiben im Zwischenspeicher. */
@@ -168,8 +177,8 @@ export const heroReady = (h) => heroSheet(h).done;
 export const WALK = { hero: 63 * HU, cat: 30 * CU }; // zurückgelegter Weg je Schrittfolge, damit die Füße nicht rutschen
 
 /** Kleines Bild eines Kleidungsstücks für den Laden, eingefärbt */
-export async function wearThumb(kind, id, color) {
-  const n = `figur/gross/${kind === 'outfit' ? 'kleidung' : 'extra'}_${id}`; await load([n]); const b = layer(n, color, 0), c = document.createElement('canvas'); c.width = c.height = 160; if (!b) return c;
+export async function wearThumb(kind, id, color, figur = 'w') {
+  const n = `figur/gross/${kind === 'outfit' ? `kleidung_${wear(id, figur)}` : `extra_${id}`}`; await load([n]); const b = layer(n, color, 0), c = document.createElement('canvas'); c.width = c.height = 160; if (!b) return c;
   const a = b.getContext('2d').getImageData(0, 0, b.width, b.height).data; let x0 = b.width, x1 = 0, y0 = b.height, y1 = 0;
   for (let y = 0; y < b.height; y += 3) for (let x = 0; x < b.width; x += 3) if (a[(y * b.width + x) * 4 + 3] > 60) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const q = Math.max(x1 - x0, y1 - y0) * 1.1; c.getContext('2d').drawImage(b, (x0 + x1 - q) / 2, (y0 + y1 - q) / 2, q, q, 0, 0, 160, 160); return c;

@@ -1,5 +1,42 @@
 [
  {
+  "id": "2026-12-25-glanz",
+  "ab": "2026-12-25",
+  "art": "Neu",
+  "titel": "Glanz-Tricks sind da!",
+  "kurz": "Bring deinen Veli Kunststücke bei, die sonst keiner kann.",
+  "bild": "news/bilder/glanz.png",
+  "text": [
+   "Glanz-Tricks sind besondere Interaktionen, und jedes Veli kann sie lernen. Mit jedem neuen Trick bekommst du eine Glanz-Ladung. Damit bringst du ihn einem Veli deiner Wahl bei.",
+   "„OIIAI“ gibt es für Level 10 im Pfotentakt, „Peace Out“ im Laden und „It’s Time“ für alle vier Weihnachts-Veli. Hast du das schon geschafft, gehört dir der Trick sofort.",
+   "Weitere Glanz-Ladungen findest du im Laden für 500 Pawli."
+  ]
+ },
+ {
+  "id": "2026-12-25-foto",
+  "ab": "2026-12-25",
+  "art": "Neu",
+  "titel": "Das Foto-Studio öffnet",
+  "kurz": "Bitte lächeln! Veli, Pose und Hintergrund suchst du aus.",
+  "bild": "news/bilder/foto.png",
+  "text": [
+   "Links oben auf der Wiese steht jetzt eine Kamera. Such dir ein Veli, eine Pose und einen Hintergrund aus, und wenn du magst, stell dich dazu.",
+   "Das Foto kannst du als Profilbild nehmen oder speichern. In der Android-App braucht das Speichern einmal die neue App-Datei."
+  ]
+ },
+ {
+  "id": "2026-12-25-buehne",
+  "ab": "2026-12-25",
+  "art": "Neu",
+  "titel": "Showtime!",
+  "kurz": "Neue Musik, neue Stimmen und passendere Kleidung.",
+  "bild": "news/bilder/buehne.png",
+  "text": [
+   "Im Pfotentakt spielt ab Level 6 „Advance!“ und ab Level 16 „Showtime!“. „Showtime!“ hörst du auch in der Katzenwahl und in der Schneeballschlacht, wenn du mehrere Runden am Stück spielst.",
+   "Deine Veli haben sechs neue Stimmen. Und die Kleidung der männlichen Figur ist jetzt eigens für sie geschnitten, vom Matrosenanzug bis zur Barista-Schürze."
+  ]
+ },
+ {
   "id": "2026-12-25-vahti",
   "ab": "2026-12-25",
   "art": "Neu",

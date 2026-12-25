@@ -3,49 +3,63 @@ import { CAT, THEMES } from '../data.js';
 import { drawCat, drawHero, prop, shadow } from '../sprites.js';
 import { HEART, blob, dot, label, line, shade, starPath } from '../draw/pen.js';
 import { pawAct, play } from '../sound.js';
-import { PAWACT } from '../music-index.js';
+import { TRACKS } from '../music-index.js';
 
 export const LEVELS = 20, HEARTS = 7;
 const W = 400, HIT = 112, CELL = 60, WINDOW = 0.2, PERFECT = 0.09;
 const rngOf = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-export const BEAT = 60 / PAWACT.bpm;
 export const bossLevel = (level) => level % 5 === 0;
-const FINALE = [94, 95, 96, 97, 98, 99, 99.5, 100, 100.5, 101]; // Schläge des Endgegners, die letzten beiden sind der Schlussakkord
-/** Letzter Schlag eines Levels. Endgegner und die letzten Level spielen den ganzen Track. */
-export const endOf = (level) => (bossLevel(level) || level > 15 ? 101 : [50, 66, 82][Math.floor((level - 1) / 5)]);
+/**
+ * Was zu welchem Track gehört. bar: Achtel, auf dem der erste gespielte Takt beginnt; ends: letzter Schlag normaler Level;
+ * finale: Schläge des Endgegners, am Ende steht der Schlussakkord; close: Schlusstöne, wenn ein normales Level den ganzen Track spielt.
+ * quick: Der Track ist so schnell, dass die Schläge die Melodie tragen. Achtel kommen nur vereinzelt dazu.
+ */
+const STUECK = {
+  pawact: { bar: 12, ends: [50], finale: [94, 95, 96, 97, 98, 99, 99.5, 100, 100.5, 101], notes: (l) => 1.9 + l * 0.2 },
+  advance: { bar: 22, ends: [99, 131], finale: [162, 163, 164, 165, 166, 167, 168, 169, 170, 171], notes: (l) => 1.9 + l * 0.12, quick: true },
+  showtime: { bar: 12, ends: [104], finale: [97, 98, 99, 100, 101, 101.5, 102.5, 103, 103.5, 104], close: [102.5, 103, 103.5, 104], notes: (l) => 2.4 + l * 0.2 },
+};
+/** Musik je Level: 1–5 „Paw Act“, 6–15 „Advance!“, 16–20 „Showtime!“ */
+export const songOf = (level) => (level < 6 ? 'pawact' : level < 16 ? 'advance' : 'showtime');
+export const beatOf = (level) => 60 / TRACKS[songOf(level)].bpm;
+/** Letzter Schlag eines Levels. Endgegner spielen immer den ganzen Track. */
+export const endOf = (level) => { const s = STUECK[songOf(level)]; return bossLevel(level) ? s.finale.at(-1) : s.ends[level > 10 && s.ends.length > 1 ? 1 : 0]; };
 
 /**
  * Notenblatt eines Levels, abgeleitet aus den Anschlägen im Track: immer gleich, damit man es üben kann.
  * Je höher das Level, desto mehr Achtel der Melodie werden mitgespielt. b = Schlag, lane = Bahn 0–3 nach Tonhöhe
  */
 export function chart(level) {
-  const r = rngOf(level * 7919 + 13), out = [], end = endOf(level), boss = bossLevel(level), stop = boss ? 92 : end, run = level < 8 ? 3 : level < 14 ? 4 : 6, beats = new Set();
-  const power = (i) => +(PAWACT.strength[i] ?? 0);
-  for (let bar = 12; bar / 2 <= stop; bar += 8) { // Takte beginnen auf dem fünften Achtel
-    const n = Math.min(7, Math.floor(1.9 + level * 0.2 + r()));
-    Array.from({ length: 8 }, (_, j) => [bar + j, power(bar + j) + (j % 2 ? (level < 3 ? -99 : level * 0.1 - 1.6) : 2.2) + (j ? 0 : 1.5) + r() * 0.8]).filter(([i, v]) => i / 2 <= stop && v > 0).sort((a, b) => b[1] - a[1]).slice(0, n).forEach(([i]) => beats.add(i));
+  const name = songOf(level), song = TRACKS[name], part = STUECK[name], { quick, finale } = part;
+  const r = rngOf(level * 7919 + 13), out = [], end = endOf(level), boss = bossLevel(level), stop = boss ? finale[0] - (quick ? 4 : 2) : end, run = level < 8 ? 3 : level < 14 ? 4 : 6, beats = new Set();
+  const power = (i) => +(song.strength[i] ?? 0), close = end === finale.at(-1) ? part.close : [end - 2, end - 1, end];
+  for (let bar = part.bar; bar / 2 <= stop; bar += 8) {
+    const n = Math.min(7, Math.floor(part.notes(level) + r()));
+    Array.from({ length: 8 }, (_, j) => [bar + j, power(bar + j) + (j % 2 ? (level < 3 ? -99 : quick ? level * 0.2 - 4 : level * 0.1 - 1.6) : 2.2) + (j ? 0 : 1.5) + r() * 0.8]).filter(([i, v]) => i / 2 <= stop && v > 0).sort((a, b) => b[1] - a[1]).slice(0, n).forEach(([i]) => beats.add(i));
   }
-  if (!boss) for (const b of end === 101 ? [100, 100.5, 101] : [end - 2, end - 1, end]) beats.add(b * 2);
-  // Zu lange Achtelketten auflockern
-  let chain = 0; for (let i = 0; i <= stop * 2; i++) { chain = beats.has(i) ? chain + 1 : 0; if (chain > run && i % 2 && i < stop * 2 - 3) { beats.delete(i); chain = 0; } }
-  let id = 0, lane = 0, same = 0, busy = -1;
+  if (!boss) { for (const i of [...beats]) if (i / 2 >= close[0]) beats.delete(i); for (const b of close) beats.add(b * 2); }
+  // Zu lange Achtelketten auflockern. Bei schnellen Tracks höchstens zwei Achtel hintereinander, und das erst ab Level 12
+  if (quick) { const most = level < 12 ? 1 : 2; for (let i = 0; i <= stop * 2; i++) if (i % 2 && beats.has(i)) { const before = beats.has(i - 1), after = beats.has(i + 1); if (most === 1) { if (before || after) beats.delete(i); } else if (before && after) beats.delete(r() < 0.5 && i > part.bar + 1 ? i - 1 : i); else if (before && beats.has(i - 2)) { if (beats.has(i - 3)) beats.delete(i); } } } else {
+    let chain = 0; for (let i = 0; i <= stop * 2; i++) { chain = beats.has(i) ? chain + 1 : 0; if (chain > run && i % 2 && i < stop * 2 - 3) { beats.delete(i); chain = 0; } }
+  }
+  let id = 0, lane = 0, same = 0, busy = -1, last = -9;
   for (const i of [...beats].sort((a, b) => a - b)) {
-    if (i <= busy) continue;
-    let next = r() < 0.2 ? Math.floor(r() * 4) : +PAWACT.pitch[i]; if (next === lane && ++same > 1) next = (lane + 1 + Math.floor(r() * 3)) % 4; if (next !== lane) same = 0; lane = next;
+    if (i <= busy) continue; const twin = quick && i - last === 1; last = i; // Schnelle Achtel bleiben auf einer Bahn
+    let next = twin ? lane : r() < 0.2 ? Math.floor(r() * 4) : +song.pitch[i]; if (!twin && next === lane && ++same > 1) next = (lane + 1 + Math.floor(r() * 3)) % 4; if (next !== lane) same = 0; lane = next;
     const x = r(), lone = i % 2 === 0 && !beats.has(i + 1) && !beats.has(i + 2) && !beats.has(i + 3) && i / 2 + 1 <= stop && power(i + 2) > 2;
-    const kind = level >= 3 && lone && x < 0.7 ? 'staub' : level >= 2 && x > 0.8 ? 'kraehe' : level >= 4 && x > 0.62 ? 'gurke' : 'maus', b = i / 2;
+    const kind = twin ? 'maus' : level >= 3 && lone && x < 0.7 ? 'staub' : level >= 2 && x > 0.8 ? 'kraehe' : level >= 4 && x > 0.62 ? 'gurke' : 'maus', b = i / 2;
     const from = kind === 'maus' || kind === 'staub' ? lane : lane + (lane === 0 ? 1 : lane === 3 ? -1 : r() < 0.5 ? 1 : -1);
     out.push({ id: id++, b, lane, from, kind }); if (kind === 'staub') { out.push({ id: id++, b: b + 1, lane, from: lane, kind, second: true }); busy = i + 2; }
   }
-  if (boss) FINALE.forEach((b, i) => out.push({ id: id++, b, lane: i % 4, from: i % 4, kind: 'sauger', boss: true, no: i }));
+  if (boss) finale.forEach((b, i) => out.push({ id: id++, b, lane: i % 4, from: i % 4, kind: 'sauger', boss: true, no: i }));
   return out;
 }
 
 export class Takt {
   constructor(o) {
-    Object.assign(this, o); this.layout(o.H); this.beat = BEAT; this.notes = chart(o.level).map((n) => ({ ...n }));
+    Object.assign(this, o); this.layout(o.H); this.beat = beatOf(o.level); this.notes = chart(o.level).map((n) => ({ ...n }));
     this.last = this.notes.at(-1).b; this.clock = -0.12; this.hearts = HEARTS; this.combo = this.best = this.perfect = this.good = 0; this.flying = []; this.swipe = [0, 0, 0, 0]; this.sad = [0, 0, 0, 0];
-    this.team = o.team.map((id) => CAT[id]); this.song = o.silent ? null : pawAct();
+    this.team = o.team.map((id) => CAT[id]); this.song = o.silent ? null : pawAct(songOf(o.level));
   }
   layout(H) { this.H = H; this.y0 = H * 0.27; this.lh = Math.min(112, H * 0.13); this.floor = H * 0.94; }
   get done() { return this.perfect + this.good; }
@@ -70,7 +84,7 @@ export class Takt {
     for (let i = 0; i < 4; i++) { this.swipe[i] -= dt; this.sad[i] -= dt; }
     this.flying = this.flying.filter((f) => (f.t += dt) < 0.7);
     if (this.hearts <= 0) this.lost = true;
-    const over = this.lost || now > this.last + (this.last > 100 ? 2.8 : 2); if (over) this.end(); return over;
+    const over = this.lost || (now - this.last) * this.beat > 1.6; if (over) this.end(); return over;
   }
   end() { this.song?.stop(); this.song = null; }
   status() { return [`Level ${this.level}`, this.combo > 2 ? `${this.combo} am Stück` : this.expert ? 'Könner' : 'Leicht']; }
@@ -102,7 +116,7 @@ export class Takt {
     for (const f of this.flying) { if (!f.kind) continue; g.globalAlpha = 1 - f.t / 0.7; at(f.x + (f.away ? -f.t * 160 : f.t * 330), f.y - (f.away ? 0 : Math.sin(f.t * 4) * 90), () => { if (!f.away) { g.translate(0, -20); g.rotate(f.t * 13); g.translate(0, 20); } prop(g, f.kind, f.boss ? 1.7 : 1); }); if (!f.away && f.t < 0.25) for (let i = 0; i < 6; i++) { const a = i * 1.05, r = 14 + f.t * 170; blob(g, starPath(f.x + Math.cos(a) * r, f.y - 24 + Math.sin(a) * r, 7), '#ffe58a', 1.4); } g.globalAlpha = 1; }
     // Herzen und jubelnde Figur
     for (let i = 0; i < HEARTS; i++) at(22 + i * 24, y0 + high + 34, () => { g.scale(0.72, 0.72); blob(g, HEART, i < this.hearts ? '#e8596f' : 'rgba(255,250,240,.6)', 2.2); });
-    const lead = now < 5; if (this.waiting) { label(g, 'Musik lädt …', 150, this.floor - 34, 24); return; } shadow(g, 326, this.floor, 30); at(326, this.floor, () => drawHero(g, this.hero, { t: now * 0.7, arms: 'cheer', mood: 'happy' }), Math.min(1, H / 860));
+    const lead = now * this.beat < 3; if (this.waiting) { label(g, 'Musik lädt …', 150, this.floor - 34, 24); return; } shadow(g, 326, this.floor, 30); at(326, this.floor, () => drawHero(g, this.hero, { t: this.clock * 1.2, arms: 'cheer', mood: 'happy' }), Math.min(1, H / 860));
     if (lead && !this.expert) label(g, 'Tippe im Takt!', 150, this.floor - 34, 26); else if (lead) label(g, 'Tippe die Bahn!', 150, this.floor - 34, 26); else if (this.combo > 4) { label(g, `${this.combo}`, 150, this.floor - 34, 46 + pulse * 6, '#ffe08a'); label(g, 'am Stück', 150, this.floor - 8, 18); }
   }
 }

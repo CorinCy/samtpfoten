@@ -1,6 +1,6 @@
 // Kleine, im Browser erzeugte Töne, Katzenlaute aus assets/laute/ und der Soundtrack aus assets/musik/.
 import { CAT } from './data.js';
-import { HUM, LOOPS, PAWACT } from './music-index.js';
+import { HUM, LOOPS, TRACKS } from './music-index.js';
 
 let ac, on = true;
 export const setSound = (v) => { on = v; if (!v) purr(''); };
@@ -28,6 +28,12 @@ function ho(at, f, len) {
   hiss(at, 0.12, 650, 0.05); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at + 0.05; o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.1, t); o.frequency.exponentialRampToValueAtTime(f * 0.86, t + len);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.26, t + 0.06); g.gain.setValueAtTime(0.26, t + len * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   for (const [c, q, v] of [[430, 6, 1], [780, 8, 0.55], [2500, 9, 0.06]]) { const b = ac.createBiquadFilter(), k = ac.createGain(); b.type = 'bandpass'; b.frequency.value = c; b.Q.value = q; k.gain.value = v; o.connect(b).connect(k).connect(g); }
+  g.connect(ac.destination); o.start(t); o.stop(t + len + 0.02);
+}
+/** Gesungene Silbe: Sägezahn durch zwei Formanten [f1, f2] */
+function vokal(at, f, len, [a, b]) {
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.03); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.setValueAtTime(0.16, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  for (const [c, q, v] of [[a, 5, 1], [b, 8, 0.6]]) { const n = ac.createBiquadFilter(), k = ac.createGain(); n.type = 'bandpass'; n.frequency.value = c; n.Q.value = q; k.gain.value = v; o.connect(n).connect(k).connect(g); }
   g.connect(ac.destination); o.start(t); o.stop(t + len + 0.02);
 }
 /* Wunschbrunnen und Fähigkeiten: Glocken und Flächen mit Nachhall, damit sie groß und weit klingen */
@@ -68,6 +74,11 @@ const SOUNDS = {
   funkeln: () => [1046.5, 1318.51, 1567.98, 2093, 2637].forEach((f, i) => bell(f, i * 0.09, 1.2, 0.035)), stern: () => { wind(0, 0.6, 3800, 900, 0.04); bell(1567.98, 0.45, 1.4, 0.05); },
   eis: () => [2349, 2793, 3520].forEach((f, i) => bell(f * (0.97 + Math.random() * 0.06), i * 0.07, 0.8, 0.03)), wirbel: () => wind(0, 1.9, 420, 1700, 0.3),
   puff: () => { wind(0, 0.45, 1300, 260, 0.2); voiceOf('sine', 220, 70, 0, 0.35, 0.1, 0.01); }, flattern: () => { for (let i = 0; i < 9; i++) hiss(i * 0.085, 0.06, 620 + (i % 2) * 260, 0.16); },
+  // Glanz-Tricks und Foto-Studio
+  oiiai: () => { [[430, 780], [300, 2300], [300, 2300], [800, 1250], [300, 2300], [430, 780], [300, 2300], [300, 2300], [800, 1250], [300, 2300]].forEach((q, i) => vokal(i * 0.145, [560, 700, 660, 760, 640][i % 5], 0.135, q)); wind(0, 1.5, 500, 2200, 0.12); },
+  aufloesen: () => { wind(0, 1.5, 2600, 500, 0.12); [1760, 1567.98, 1318.51, 1046.5, 880].forEach((f, i) => bell(f, i * 0.2, 1, 0.026)); }, plopp: () => { voiceOf('sine', 260, 900, 0, 0.12, 0.2, 0.006); bell(1046.5, 0.08, 0.9, 0.05); },
+  tick2: () => { bell(783.99, 0, 0.7, 0.05); bell(1174.66, 0.09, 0.9, 0.05); }, kette: () => { for (let i = 0; i < 6; i++) bell(2600 + (i % 3) * 420, i * 0.045, 0.16, 0.022); }, uhrtick: () => { hiss(0, 0.03, 3600, 0.4, 3); hiss(0.25, 0.03, 2500, 0.3, 3); },
+  klick: () => { hiss(0, 0.04, 3000, 0.45, 2); hiss(0.09, 0.05, 1500, 0.4, 1.5); }, ladung: () => [1046.5, 1318.51, 1760, 2093].forEach((f, i) => bell(f, i * 0.06, 1.1, 0.045)),
   coin: () => { tone(880, 900, 0, 0.09, 'triangle'); tone(1320, 1330, 0.07, 0.16, 'triangle'); },
   tap: () => tone(520, 640, 0, 0.07, 'triangle', 0.07),
   jump: () => tone(320, 720, 0, 0.18, 'triangle', 0.09),
@@ -97,7 +108,7 @@ export function play(name, cat) {
 
 /* ---------- Katzenlaute ---------- */
 // Laute je Anlass, einer davon wird zufällig gewählt
-const CALLS = { meow: ['miau', 'miau', 'gurren1'], froh: ['gurren1', 'gurren2'], futter: ['futter'] };
+const CALLS = { meow: ['miau', 'miau2', 'miau3', 'miau4', 'miau5', 'miau6', 'miau7', 'gurren1'], froh: ['gurren1', 'gurren2'], futter: ['futter'] };
 const PITCH = { klassik: 1, chonk: 0.84, longboi: 0.94, floof: 0.92, smol: 1.24, zoomie: 1.1 }, laute = new Map(); let hum = null, called = 0;
 /** Große Katzen klingen tiefer, kleine höher, dazu hat jede eine kleine eigene Verschiebung */
 export const pitchOf = (id) => { const c = CAT[id]; return c ? PITCH[c.type] * (0.95 + ([...id].reduce((a, q) => a * 31 + q.charCodeAt(0), 7) % 11) / 100) : 1; };
@@ -142,7 +153,7 @@ async function start(hub, name) {
   const me = (bg = { hub, name }), loop = LOOPS[name];
   try {
     const b = await track(name); if (bg !== me) return;
-    me.voice = voice(b, VOLUME.bg, 0.8, hubOut()); if (loop) Object.assign(me.voice.src, { loop: true, loopStart: loop.a, loopEnd: loop.b }); me.voice.src.start(); me.end = ac.currentTime + (loop ? HUB[0] + Math.random() * (HUB[1] - HUB[0]) : b.duration - 3);
+    me.voice = voice(b, VOLUME.bg, 0.8, hubOut()); if (loop) Object.assign(me.voice.src, { loop: true, loopStart: loop.a, loopEnd: loop.b }); me.voice.src.start(); if (name !== 'buehne') me.end = ac.currentTime + (loop ? HUB[0] + Math.random() * (HUB[1] - HUB[0]) : b.duration - 3);
   } catch { if (bg !== me) return; if (loop) bg = null; else start(hub, hub); }
 }
 // Die Uhr des Tons steht im Hintergrund still, deshalb zählt sie und nicht die Uhrzeit
@@ -155,20 +166,22 @@ export function duck(v) { quiet = v; if (hubGain) hubGain.gain.setTargetAtTime(v
 export function background(name) { wanted = name; follow(); }
 export function setMusic(v) { musicOn = v; follow(); }
 // Browser erlauben Ton erst nach der ersten Berührung. Im Hintergrund schweigt das Spiel.
-const wake = () => { try { ac ??= new AudioContext(); if (ac.state !== 'running' && !document.hidden) ac.resume(); if (!touched) for (const n of ['miau', 'gurren1', 'gurren2', 'futter', 'schnurren', 'schlaf']) laut(n); touched = true; follow(); } catch { /* Ton ist Beiwerk */ } };
+const wake = () => { try { ac ??= new AudioContext(); if (ac.state !== 'running' && !document.hidden) ac.resume(); if (!touched) for (const n of new Set([...Object.values(CALLS).flat(), 'schnurren', 'schlaf'])) laut(n); touched = true; follow(); } catch { /* Ton ist Beiwerk */ } };
 if (typeof document !== 'undefined') { for (const e of ['pointerup', 'keydown']) addEventListener(e, wake, true); document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); }); }
 
-/** „Paw Act“ für den Pfotentakt. time(): undefined lädt noch, null ohne Musik (dann zählt das Spiel selbst), sonst Sekunden seit dem ersten Schlag */
-export function pawAct() {
+/** Track des Pfotentakts (Name aus TRACKS). time(): undefined lädt noch, null ohne Musik (dann zählt das Spiel selbst), sonst Sekunden seit dem ersten Schlag */
+export function pawAct(name) {
+  const { start: first, lead, first: heard } = TRACKS[name];
   let state = musicOn ? undefined : null, t0 = 0, v = null, gone = false;
   if (musicOn) (async () => {
-    ac ??= new AudioContext(); ac.resume(); const b = await track('pawact'); if (gone) return;
-    // Manche Browser lassen beim Entpacken etwas Stille am Anfang stehen. Der Track beginnt sofort, also zählt der erste hörbare Wert.
-    const d = b.getChannelData(0); let i = 0; while (i < 9600 && Math.abs(d[i]) < 0.03) i++;
-    v = voice(b, VOLUME.takt, 0); t0 = ac.currentTime + 0.15 + (i < 9600 ? i / b.sampleRate : 0) + PAWACT.start; v.src.start(ac.currentTime + 0.15); state = 1;
+    ac ??= new AudioContext(); ac.resume(); const b = await track(name); if (gone) return;
+    // Manche Browser lassen beim Entpacken etwas Stille am Anfang stehen. Wo der erste Ton liegen muss, ist bekannt, der Rest ist die Verschiebung.
+    const d = b.getChannelData(0), max = (heard + 0.2) * b.sampleRate; let i = 0; while (i < max && Math.abs(d[i]) < 0.03) i++; const late = i < max ? Math.max(0, i / b.sampleRate - heard) : 0;
+    v = voice(b, VOLUME.takt, 0); t0 = ac.currentTime + 0.15 + late + first; v.src.start(ac.currentTime + 0.15); state = 1;
   })().catch(() => { state = null; });
+  const now = () => { const t = ac.currentTime - t0 - (ac.outputLatency || 0); return t + lead[0] * Math.max(0, 1 - Math.max(0, t) / lead[1]); };
   return {
-    time: () => (state !== 1 ? state : ac.state === 'running' ? ac.currentTime - t0 - (ac.outputLatency || 0) : null),
+    time: () => (state !== 1 ? state : ac.state === 'running' ? now() : null),
     stop(len = 0.9) { gone = true; v?.stop(len); v = null; state = null; },
   };
 }

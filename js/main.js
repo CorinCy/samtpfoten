@@ -1,7 +1,7 @@
 import { HELP, INTRO, loadNews } from './info.js';
-import { BANNERS, BOND_STEPS, CAT, CATS, FEATURED_SHARE, PITY, PRICE, RARITY, RATES, REFUND, SHOP, STARTER, THEMES, TYPES, activeBanners, currentTheme, daysLeft, festDays } from './data.js';
+import { BANNERS, BOND_STEPS, CAT, CATS, FEATURED_SHARE, GLANZ, LADUNG, PITY, PRICE, RARITY, RATES, REFUND, SHOP, STARTER, THEMES, TYPES, activeBanners, currentTheme, daysLeft, festDays } from './data.js';
 import { pull } from './gacha.js';
-import { SCOUT, addBond, buy, claimDaily, claimFest, dayKey, owns, hearts, load, parseCode, redeem, save, startScout, tendScout, wipe } from './save.js';
+import { SCOUT, addBond, buy, buyGlanz, buyLadung, claimDaily, claimFest, dayKey, glanzDue, owns, hearts, load, parseCode, redeem, save, startScout, taught, teach, tendScout, unlockGlanz, wipe } from './save.js';
 import * as H from './sprites.js';
 import { catThumb, drawCat, drawCatWalk, prop, shadow } from './sprites.js';
 import { HEART, blob, dot, starPath } from './draw/pen.js';
@@ -13,7 +13,8 @@ import { background, play, purr, setMusic, setSound } from './sound.js';
 import { World } from './world.js';
 import { say } from './text.js';
 import { wishShow } from './wunsch.js';
-import { ACTIONS, STAR_ACTS, actName, actionsFor, tricksFor } from './interact.js';
+import { ACTIONS, STAR_ACTS, actName, actionsFor, glanzDemo, tricksFor } from './interact.js';
+import { studio } from './studio.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const PAWLI = '<img class="paw" src="assets/welt/pawli.png" alt="">';
@@ -24,7 +25,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let state = load(), page = 'wiese', banner = null, saveOk = true;
 const theme = () => currentTheme(new Date(), state.theme);
-const persist = () => { saveOk = save(state); hud(); };
+const persist = () => { for (const k of glanzDue(state)) if (unlockGlanz(state, k)) won.push(k); saveOk = save(state); hud(); };
+const won = []; // verdiente Glanz-Tricks, die noch angekündigt werden
 
 /* ---------- Helfer ---------- */
 let toastTimer;
@@ -71,8 +73,8 @@ function hud() {
   $('#who b').textContent = state.hero.name;
 }
 async function avatar() {
-  $('#who').innerHTML = '<canvas></canvas><b></b>'; hud(); await H.heroReady(state.hero);
-  paint($('#who canvas'), 100, (g) => place(g, 50, 134, 1.02, () => H.drawHero(g, state.hero, { t: 1 })));
+  $('#who').innerHTML = `${state.photo ? '<img alt="">' : '<canvas></canvas>'}<b></b>`; hud(); if (state.photo) { $('#who img').src = state.photo; return; } await H.heroReady(state.hero);
+  if ($('#who canvas')) paint($('#who canvas'), 100, (g) => place(g, 50, 134, 1.02, () => H.drawHero(g, state.hero, { t: 1 })));
 }
 function applyTheme() {
   const th = THEMES[theme()];
@@ -87,7 +89,7 @@ const hubMusic = () => background({ alltag: 'wiese', weihnachten: 'winter' }[the
 let petReward = {};
 const world = new World($('#world'), {
   state,
-  onStation: (id) => { play('tap'); if (id === 'haus') openResort(); else if (id === 'brunnen') go('wuenschen'); else if (id === 'laden') shop(); else if (id === 'brett') news(); else if (id === 'faehrte') scoutSheet(); else gameIntro(id); },
+  onStation: (id) => { play('tap'); if (id === 'haus') openResort(); else if (id === 'brunnen') go('wuenschen'); else if (id === 'laden') shop(); else if (id === 'brett') news(); else if (id === 'faehrte') scoutSheet(); else if (id === 'studio') openStudio(); else gameIntro(id); },
   onScout: () => { state.coins += SCOUT.coin; state.scout.sum += SCOUT.coin; persist(); },
   onPurr: purr,
   onCoin: () => { state.coins += 5; play('coin'); persist(); },
@@ -124,7 +126,7 @@ function catbar() {
   const b = $('#catbar'), c = world.selected; b.hidden = !c || !!world.scene || page !== 'wiese'; if (b.hidden) return;
   const cat = CAT[c.id], buddy = c === world.buddy, h = hearts(state.cats[c.id].bond), wait = 60000 - (Date.now() - searched), next = tricksFor(cat).find((t) => t.need > h);
   b.innerHTML = `<div><b>${cat.name}</b><span class="mini" aria-label="Freundschaft ${h} von 5">${[0, 1, 2, 3, 4].map((i) => heartSvg(i < h)).join('')}</span>${buddy ? '' : '<button class="link" data-take>Mitnehmen</button>'}<button class="x" data-x aria-label="Schließen">×</button></div>
-    <div class="acts">${actionsFor(theme(), buddy, cat).map((k) => `<button data-act="${k}" ${k === 'suchen' && wait > 0 ? 'disabled' : ''} class="${buddy && world.wish === k ? 'want' : ''}${k === 'extra' ? ' star' : ''}"><img src="assets/welt/${(k === 'extra' ? STAR_ACTS[c.id] : ACTIONS[k]).icon}.png" alt="">${k === 'huckepack' && world.riding ? 'Absetzen' : actName(k, c.id)}</button>`).join('')}</div>
+    <div class="acts">${actionsFor(theme(), buddy, cat, taught(state, c.id)).map((k) => `<button data-act="${k}" ${k === 'suchen' && wait > 0 ? 'disabled' : ''} class="${buddy && world.wish === k ? 'want' : ''}${k === 'extra' ? ' star' : ''}${ACTIONS[k].glanz ? ' glanz' : ''}"><img src="assets/welt/${(k === 'extra' ? STAR_ACTS[c.id] : ACTIONS[k]).icon}.png" alt="">${k === 'huckepack' && world.riding ? 'Absetzen' : actName(k, c.id)}</button>`).join('')}</div>
     ${buddy && next ? `<p>Neuer Trick mit ${next.need} ${next.need === 1 ? 'Herz' : 'Herzen'}: ${next.name}</p>` : ''}`; world.panel = b.offsetHeight;
 }
 $('#catbar').onclick = (e) => {
@@ -140,6 +142,7 @@ let shownStation;
 setInterval(() => {
   const free = page === 'wiese' && !busy(), s = free ? world.scene : null, stop = s && ['feder', 'suchen'].includes(s.kind) && s.phase === 'do', n = stop ? { id: 'stop', label: 'Fertig' } : free && !s && !world.selected ? (world.bench?.sat ? { id: 'auf', label: 'Aufstehen' } : world.near ?? (world.nearBench ? { id: 'bank', label: 'Hinsetzen' } : null)) : null, b = $('#action');
   $('#buddy').hidden = !free || !state.hero || !!s || !!world.selected;
+  if (won.length && !s && !busy() && $('#sheet').hidden) glanzWon(won.shift());
   if (n?.id === shownStation) return;
   shownStation = n?.id; b.hidden = !n; if (n) b.textContent = n.label;
 }, 120);
@@ -164,7 +167,7 @@ $('#news').onclick = () => { play('tap'); news(); };
 function go(p) {
   page = p;
   for (const b of $('#nav').children) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
-  p === 'profil' ? $('#who').setAttribute('aria-current', 'page') : $('#who').removeAttribute('aria-current'); $('#toast').classList.toggle('low', p === 'wuenschen'); $('#toast').classList.remove('on');
+  p === 'profil' ? $('#who').setAttribute('aria-current', 'page') : $('#who').removeAttribute('aria-current'); $('#hud').classList.toggle('hub', p === 'wiese'); $('#toast').classList.toggle('low', p === 'wuenschen'); $('#toast').classList.toggle('slim', p === 'wiese'); $('#toast').classList.remove('on');
   const s = $('#screen'); s.className = 'screen'; s.innerHTML = ''; s.scrollTop = 0; s.hidden = p === 'wiese';
   catbar(); if (p === 'wiese') { buddyFace(); world.syncCats(); H.trimCats(world.cats.map((c) => c.id)); world.start(); } else { world.stop(); ({ wuenschen: wishes, katzen: cats, spiele: games, profil: profile, geschichten: stories })[p](s); }
 }
@@ -255,8 +258,8 @@ function fillCards(root) {
   for (const c of root.querySelectorAll('[data-shape]')) fill(c, c.dataset.shape, '#4a3a4e');
 }
 /** Auswahl mehrerer Veli, z. B. fürs Team oder als Gäste */
-function pickCats({ title, text, max, current, done, ok = 'Fertig' }) {
-  const pick = [...current], own = CATS.filter((c) => state.cats[c.id]);
+function pickCats({ title, text, max, current, done, ok = 'Fertig', only = () => true }) {
+  const pick = [...current], own = CATS.filter((c) => state.cats[c.id] && only(c.id));
   sheet(`<h2>${title}</h2><p>${text}</p><div class="grid picks">${own.map((c) => card(c)).join('')}</div><button class="btn" data-ok></button>`, (s, close) => {
     const mark = () => { for (const b of s.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', pick.includes(b.dataset.cat)); const b = $('[data-ok]', s); b.textContent = max > 1 ? `${ok} (${pick.length}/${max})` : ok; b.disabled = !pick.length; };
     fillCards(s); mark(); const base = s.onclick;
@@ -277,11 +280,13 @@ function detail(id) {
   const c = CAT[id], own = state.cats[id], h = hearts(own.bond), is = state.companion === id, next = BOND_STEPS[h];
   sheet(`<canvas aria-hidden="true"></canvas><div class="meta"><h2>${c.name}</h2>${stars(c.r)}</div><p>${c.text}</p>
     <div class="type"><b>${TYPES[c.type].name}</b><p>${TYPES[c.type].text}</p><p>${TYPES[c.type].perk}</p></div>${STAR_ACTS[id] ? `<div class="type star"><img src="assets/welt/${STAR_ACTS[id].icon}.png" alt=""><div><b>${STAR_ACTS[id].name}</b><p>${STAR_ACTS[id].text}</p></div></div>` : ''}
+    ${state.glanz.own.length ? `<div class="type tricks"><b>Glanz-Tricks</b>${taught(state, id).map((k) => `<span><img src="assets/welt/${GLANZ[k].icon}.png" alt="">${GLANZ[k].name}</span>`).join('')}${taught(state, id).length < state.glanz.own.length ? '<button class="link" data-teach>Beibringen</button>' : ''}</div>` : ''}
     <div class="hearts" aria-label="Freundschaft ${h} von 5">${[0, 1, 2, 3, 4].map((i) => heartSvg(i < h)).join('')}<span>&nbsp;${next ? `Noch ${next - own.bond} bis zum nächsten Herz` : 'Beste Freunde'}</span></div>
     <div class="row"><button class="btn alt" data-close>Zurück</button><button class="btn" data-pick ${is ? 'disabled' : ''}>${is ? 'Begleitet dich' : 'Mitnehmen'}</button></div>`, (s, close) => {
     const bg = cached(c.theme, 0.7); let love = 0;
     const cv = $('canvas', s); cv.onclick = () => { love = 1.5; world.onPet(id); };
     live(cv, 360, (g, W, Hh, t, dt) => { love -= dt; bg(g, W, Hh); shadow(g, W / 2, Hh - 24, 58); place(g, W / 2, Hh - 24, Math.min(1.5, Hh / 160), () => drawCat(g, c, { t: t + 4, mood: love > 0 ? 'happy' : '', idle: true })); });
+    if ($('[data-teach]', s)) $('[data-teach]', s).onclick = (e) => { e.stopPropagation(); play('tap'); close(); teachCat(id); };
     $('[data-pick]', s).onclick = () => { state.companion = id; persist(); play('froh', id); close(); toast(`${c.name} kommt mit!`); if (page !== 'wiese') { const y = $('#screen').scrollTop; go(page); $('#screen').scrollTop = y; } };
   });
 }
@@ -343,8 +348,9 @@ function settle(id, game) {
   const score = game.score, record = score > (state.best[id] ?? 0); if (record) state.best[id] = score;
   return { title: record ? 'Neuer Rekord!' : score ? 'Gut gespielt!' : 'Das üben wir noch', text: `${score} ${GAMES[id].unit}${record ? '' : `, dein Rekord ist ${state.best[id] ?? 0}`}`, coins: GAMES[id].coins(score), love: score > 0 };
 }
-function startGame(id, { level = 1 } = {}) {
-  const s = $('#game'), crew = team(); world.stop(); if (id === 'takt') background(''); s.hidden = false; play('tap'); H.load([...crew, state.companion].map((q) => `katzen/${q}`));
+/** row: wievielte Runde in Folge, ohne dazwischen auf „Fertig“ zu gehen */
+function startGame(id, { level = 1, row = 1 } = {}) {
+  const s = $('#game'), crew = team(); world.stop(); if (id === 'takt') background(''); else if (id === 'wahl' || (id === 'schnee' && row > 1)) background('buehne'); s.hidden = false; play('tap'); H.load([...crew, state.companion].map((q) => `katzen/${q}`));
   s.innerHTML = `<canvas aria-label="${GAMES[id].name}"></canvas><div class="stagehud"><span id="gt" hidden></span><span id="gs" hidden></span><button class="btn alt">Beenden</button></div>`;
   const leave = () => { s.hidden = true; s.innerHTML = ''; hubMusic(); go(page); }, set = (q, v) => { const e = $(q); if (e.textContent !== v) { e.textContent = v; e.hidden = !v; } };
   const stop = runGame($('canvas', s), id, {
@@ -357,7 +363,7 @@ function startGame(id, { level = 1 } = {}) {
       sheet(`<h2>${r.title}</h2>${r.stars === undefined ? '' : `<div class="bigstars" aria-label="${r.stars} von 3 Sternen">${[1, 2, 3].map((n) => `<i class="${n <= r.stars ? 'on' : ''}">★</i>`).join('')}</div>`}<p>${r.text}</p><div class="big">${PAWLI}+${r.coins}</div><p>${bond}</p><div class="row"><button class="btn alt" data-done>Fertig</button><button class="btn" data-again>${r.next ? 'Nächstes Level' : 'Noch mal'}</button></div>`, (q, close) => {
         q.onclick = null; q.onkeydown = null;
         $('[data-done]', q).onclick = () => { close(); leave(); };
-        $('[data-again]', q).onclick = () => { close(); startGame(id, { level: r.next || level }); };
+        $('[data-again]', q).onclick = () => { close(); startGame(id, { level: r.next || level, row: row + 1 }); };
       });
     },
   });
@@ -391,7 +397,8 @@ function openResort() {
 /* ---------- Profil ---------- */
 function profile(s) {
   s.innerHTML = `<div class="head"><h1></h1><span>Vahti des Wunschbrunnens</span></div>
-    <div class="panel"><canvas style="width:100%;height:190px;border-radius:14px" aria-hidden="true"></canvas><button class="btn" data-edit>Figur ändern</button></div>
+    <div class="panel"><canvas style="width:100%;height:190px;border-radius:14px" aria-hidden="true"></canvas><button class="btn" data-edit>Figur ändern</button>
+      <div class="row trio"><button class="btn alt" data-studio><img src="assets/welt/kamera.png" alt="">Foto-Studio</button><button class="btn alt${board.some(unread) ? ' dot' : ''}" data-news><img src="assets/welt/brett.png" alt="">Infobrett</button><button class="btn alt" data-help><img src="assets/welt/lupe.png" alt="">Hilfe</button></div>${state.photo ? '<button class="link" data-nophoto>Profilbild wieder durch die Figur ersetzen</button>' : ''}</div>
     <div class="panel"><h2>Jahreszeit</h2><p>Automatisch folgt dem Kalender. Alles andere ist eine Vorschau für Welt und Banner.</p><div class="opts">${[['auto', 'Automatisch'], ...Object.entries(THEMES).filter(([, v]) => v.from).map(([k, v]) => [k, v.name])].map(([k, v]) => `<button data-theme-id="${k}" aria-pressed="${state.theme === k}">${v}</button>`).join('')}</div></div>
     <div class="panel"><h2>Code einlösen</h2><form class="row code"><input type="text" id="code" aria-label="Code" placeholder="100PAWLI" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn">Einlösen</button></form></div>
     <div class="panel"><h2>Spielstand</h2><p>${num(state.pulls)} Wünsche bisher. ${saveOk ? 'Der Stand liegt nur auf diesem Gerät.' : 'Dieser Browser erlaubt kein Speichern, der Stand geht beim Schließen verloren.'}</p><div class="opts"><button data-sound aria-pressed="${state.sound}">Töne ${state.sound ? 'an' : 'aus'}</button><button data-music aria-pressed="${state.music}">Musik ${state.music ? 'an' : 'aus'}</button><button data-wipe>Neu anfangen</button></div></div>${inApp ? '<div class="panel" data-version></div>' : ''}`;
@@ -402,7 +409,7 @@ function profile(s) {
   live($('canvas', s), 340, (g, W, Hh, t) => { bg(g, W, Hh); const f = Hh - 20; shadow(g, 140, f, 34); shadow(g, 222, f, 34); place(g, 140, f, 1.12, () => H.drawHero(g, state.hero, { t, arms: 'wave' })); place(g, 222, f, 0.8, () => drawCat(g, c, { t, idle: true })); });
   s.onclick = (e) => {
     const b = e.target.closest('button'); if (!b || b.closest('form')) return; play('tap');
-    if ('edit' in b.dataset) editor(); else if (b.dataset.themeId) { state.theme = b.dataset.themeId; banner = null; persist(); applyTheme(); const y = s.scrollTop; go('profil'); s.scrollTop = y; } else if ('sound' in b.dataset) { state.sound = !state.sound; setSound(state.sound); persist(); b.textContent = `Töne ${state.sound ? 'an' : 'aus'}`; b.setAttribute('aria-pressed', state.sound); } else if ('music' in b.dataset) { state.music = !state.music; setMusic(state.music); persist(); b.textContent = `Musik ${state.music ? 'an' : 'aus'}`; b.setAttribute('aria-pressed', state.music); } else if ('wipe' in b.dataset) sheet('<h2>Wirklich neu anfangen?</h2><p>Deine Figur, alle Veli und alle Pawli werden gelöscht. Das lässt sich nicht rückgängig machen.</p><div class="row"><button class="btn" data-close>Behalten</button><button class="btn alt" data-yes>Alles löschen</button></div>', (q) => { $('[data-yes]', q).onclick = () => { wipe(); location.reload(); }; });
+    if ('edit' in b.dataset) editor(); else if ('studio' in b.dataset) openStudio(); else if ('news' in b.dataset) news(); else if ('help' in b.dataset) help(); else if ('nophoto' in b.dataset) { state.photo = ''; persist(); avatar(); b.remove(); } else if (b.dataset.themeId) { state.theme = b.dataset.themeId; banner = null; persist(); applyTheme(); const y = s.scrollTop; go('profil'); s.scrollTop = y; } else if ('sound' in b.dataset) { state.sound = !state.sound; setSound(state.sound); persist(); b.textContent = `Töne ${state.sound ? 'an' : 'aus'}`; b.setAttribute('aria-pressed', state.sound); } else if ('music' in b.dataset) { state.music = !state.music; setMusic(state.music); persist(); b.textContent = `Musik ${state.music ? 'an' : 'aus'}`; b.setAttribute('aria-pressed', state.music); } else if ('wipe' in b.dataset) sheet('<h2>Wirklich neu anfangen?</h2><p>Deine Figur, alle Veli und alle Pawli werden gelöscht. Das lässt sich nicht rückgängig machen.</p><div class="row"><button class="btn" data-close>Behalten</button><button class="btn alt" data-yes>Alles löschen</button></div>', (q) => { $('[data-yes]', q).onclick = () => { wipe(); location.reload(); }; });
   };
 }
 
@@ -415,14 +422,14 @@ function editor() {
   const words = (key, o) => `<div class="opts" data-k="${key}">${Object.entries(o).map(([k, v]) => `<button data-v="${k}">${v}</button>`).join('')}</div>`;
   s.innerHTML = `<div class="preview"><canvas aria-hidden="true"></canvas><h1>${first ? 'Wer bist du?' : 'Deine Figur'}</h1><button class="btn alt" data-rand>Zufall</button></div>
     <div class="form"><div><label for="heroname">Name</label><input id="heroname" type="text" maxlength="14" autocomplete="off" placeholder="Wie heißt du?"></div>
-    <div><span class="lab">Figur</span>${words('figur', H.FIGUR)}<p class="hint">So sprechen dich die Geschichten an. Kleidung und Frisuren passen zu beiden, und ändern kannst du das jederzeit.</p></div>
+    <div><span class="lab">Figur</span>${words('figur', H.FIGUR)}<p class="hint">So sprechen dich die Geschichten an. Auch der Schnitt der Kleidung richtet sich danach. Ändern kannst du das jederzeit.</p></div>
     <div><span class="lab">Frisur</span>${words('hair', H.HAIR)}</div><div><span class="lab">Haarfarbe</span>${swatch('hairColor', H.HAIR_COLORS, 'Haarfarbe')}</div>
     <div><span class="lab">Haut</span>${swatch('skin', H.SKIN, 'Hautton')}</div><div><span class="lab">Augen</span>${swatch('eyes', H.EYES, 'Augenfarbe')}</div>
-    <div><span class="lab">Kleidung</span>${words('outfit', mine('outfit', H.OUTFITS))}</div><div><span class="lab">Kleiderfarbe</span>${swatch('outfitColor', H.CLOTHES, 'Kleiderfarbe')}</div>
+    <div><span class="lab">Kleidung</span>${words('outfit', Object.fromEntries(Object.keys(mine('outfit', H.OUTFITS)).map((k) => [k, H.outfitName(k, h.figur)])))}</div><div><span class="lab">Kleiderfarbe</span>${swatch('outfitColor', H.CLOTHES, 'Kleiderfarbe')}</div>
     <div><span class="lab">Extra</span>${words('extra', mine('extra', H.EXTRAS))}</div>${first ? '' : '<button class="btn alt" data-shop>Mehr im Kleiderladen</button>'}</div>
     <div class="foot">${first ? '' : '<button class="btn alt" data-cancel>Abbrechen</button>'}<button class="btn" data-ok>${first ? 'Spiel starten' : 'Speichern'}</button></div>`;
   const input = $('#heroname'); input.value = h.name;
-  const mark = () => { for (const o of s.querySelectorAll('.opts')) for (const b of o.children) b.setAttribute('aria-pressed', String(h[o.dataset.k]) === b.dataset.v); };
+  const mark = () => { for (const o of s.querySelectorAll('.opts')) for (const b of o.children) { b.setAttribute('aria-pressed', String(h[o.dataset.k]) === b.dataset.v); if (o.dataset.k === 'outfit') b.textContent = H.outfitName(b.dataset.v, h.figur); } };
   mark();
   const bg = cached(theme(), 0.7), w = new Weather(THEMES[theme()].fall, 16);
   live($('canvas', s), 400, (g, W, Hh, t, dt) => { joy -= dt; bg(g, W, Hh); const f = Hh - 26, k = Math.min(1.9, (Hh - 58) / 135); dot(g, W / 2, f + 2, 54 * k, 11 * k, 'rgba(255,255,255,.55)'); shadow(g, W / 2, f, 30 * k); place(g, W / 2, f, k, () => H.drawHero(g, h, { t, mood: joy > 0 ? 'happy' : '', arms: joy > 0 ? 'wave' : '' })); w.draw(g, W, Hh, t, dt); });
@@ -440,23 +447,24 @@ const ask = (what) => fetch(`app/${what}`, { cache: 'no-store' }).then((r) => r.
 /** Die App ruft das auf, sobald eine neue Version fertig geladen ist */
 window.updateDa = () => { if (fresh) return; fresh = true; if (page === 'profil' && $('#editor').hidden) go('profil'); toast('Eine neue Version ist da. Tippe oben auf deinen Namen, um sie zu starten.'); };
 async function versionPanel(box) {
-  const v = await fetch('version.json', { cache: 'no-store' }).then((r) => r.json(), () => null);
+  const v = await fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
   box.innerHTML = `<h2>Version</h2><p>${fresh ? 'Eine neue Version ist fertig geladen. Dein Spielstand bleibt erhalten.' : `Du spielst Version ${v?.name ?? 'unbekannt'}. Neue Versionen lädt die App von selbst.`}</p><button class="btn${fresh ? '' : ' alt'}" data-update>${fresh ? 'Neue Version starten' : 'Jetzt nachsehen'}</button>`;
   $('button', box).onclick = async (e) => { e.stopPropagation(); play('tap'); if (fresh) { persist(); location.reload(); return; } const b = e.currentTarget; b.disabled = true; b.textContent = 'Sieht nach …'; const a = await ask('suchen'); if (a === 'neu') fresh = true; else toast(a === 'aktuell' ? 'Du hast schon die neueste Version.' : 'Das hat nicht geklappt. Bist du online?'); versionPanel(box); };
 }
 
-/* ---------- Kleiderladen ---------- */
+/* ---------- Laden ---------- */
+const shopTabs = (on) => `<div class="opts two">${['Kleidung', 'Glanz-Tricks'].map((n, i) => `<button data-tab="${i}" aria-pressed="${i === on}">${n}</button>`).join('')}</div>`;
 /** Anprobieren kostet nichts. Gekauftes gehört der Figur für immer und steht danach auch im Editor. */
 function shop() {
   const s = $('#editor'); world.stop(); s.hidden = false; let color = state.hero.outfitColor, sel = SHOP.find((q) => !owns(state, q.kind, q.id)) ?? SHOP[0], joy = 0;
-  const NAMES = { outfit: H.OUTFITS, extra: H.EXTRAS }, name = (q) => NAMES[q.kind][q.id], look = () => ({ ...state.hero, outfitColor: sel.kind === 'outfit' ? color : state.hero.outfitColor, [sel.kind]: sel.id });
+  const name = (q) => (q.kind === 'outfit' ? H.outfitName(q.id, state.hero.figur) : H.EXTRAS[q.id]), look = () => ({ ...state.hero, outfitColor: sel.kind === 'outfit' ? color : state.hero.outfitColor, [sel.kind]: sel.id });
   const wares = (kind) => `<div class="wares">${SHOP.map((q, i) => (q.kind === kind ? `<button data-i="${i}"><canvas aria-hidden="true"></canvas><b>${name(q)}</b><small></small></button>` : '')).join('')}</div>`;
-  s.innerHTML = `<div class="preview"><canvas aria-hidden="true"></canvas><h1>Kleiderladen</h1><span class="coins money"></span></div>
-    <div class="form"><div><span class="lab">Kleidung</span>${wares('outfit')}</div>
+  s.innerHTML = `<div class="preview"><canvas aria-hidden="true"></canvas><h1>Laden</h1><span class="coins money"></span></div>
+    <div class="form">${shopTabs(0)}<div><span class="lab">Kleidung</span>${wares('outfit')}</div>
     <div data-color><span class="lab">Farbe</span><div class="opts">${H.CLOTHES.map((c, i) => `<button class="sw" data-c="${i}" style="background:${c}" aria-label="Kleiderfarbe ${i + 1}"></button>`).join('')}</div></div>
     <div><span class="lab">Für den Kopf</span>${wares('extra')}</div></div>
     <div class="foot"><button class="btn alt" data-back>Zurück</button><button class="btn" data-ok></button></div>`;
-  const paint = (kind) => { for (const b of s.querySelectorAll('.wares button')) { const q = SHOP[b.dataset.i]; if (kind && q.kind !== kind) continue; H.wearThumb(q.kind, q.id, q.kind === 'outfit' ? H.CLOTHES[color] : H.HAIR_COLORS[state.hero.hairColor]).then((c) => { const o = $('canvas', b); o.width = o.height = c.width; o.getContext('2d').drawImage(c, 0, 0); }); } };
+  const paint = (kind) => { for (const b of s.querySelectorAll('.wares button')) { const q = SHOP[b.dataset.i]; if (kind && q.kind !== kind) continue; H.wearThumb(q.kind, q.id, q.kind === 'outfit' ? H.CLOTHES[color] : H.HAIR_COLORS[state.hero.hairColor], state.hero.figur).then((c) => { const o = $('canvas', b); o.width = o.height = c.width; o.getContext('2d').drawImage(c, 0, 0); }); } };
   const mark = () => {
     $('.money', s).innerHTML = `${PAWLI}${num(state.coins)}`; for (const b of s.querySelectorAll('.wares button')) { const q = SHOP[b.dataset.i]; b.setAttribute('aria-pressed', q === sel); $('small', b).innerHTML = state.hero[q.kind] === q.id ? 'Angezogen' : owns(state, q.kind, q.id) ? 'Gehört dir' : `${PAWLI}${num(q.price)}`; }
     for (const b of s.querySelectorAll('[data-c]')) b.setAttribute('aria-pressed', +b.dataset.c === color);
@@ -467,11 +475,66 @@ function shop() {
   live($('canvas', s), 400, (g, W, Hh, t, dt) => { joy -= dt; bg(g, W, Hh); const f = Hh - 26, k = Math.min(1.9, (Hh - 58) / 142); dot(g, W / 2, f + 2, 54 * k, 11 * k, 'rgba(255,255,255,.55)'); shadow(g, W / 2, f, 30 * k); place(g, W / 2, f, k, () => H.drawHero(g, look(), { t, mood: joy > 0 ? 'happy' : '', arms: joy > 0 ? 'wave' : '' })); w.draw(g, W, Hh, t, dt); });
   s.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.i) { sel = SHOP[b.dataset.i]; joy = 0.9; play('tap'); mark(); } else if (b.dataset.c) { color = +b.dataset.c; if (sel.kind !== 'outfit') sel = SHOP.find((q) => q.kind === 'outfit' && q.id === state.hero.outfit) ?? SHOP[0]; play('tap'); mark(); paint('outfit'); } else if ('back' in b.dataset) { play('tap'); s.hidden = true; s.innerHTML = ''; go(page); } else if ('ok' in b.dataset) {
+    if (b.dataset.tab) { play('tap'); if (+b.dataset.tab) glanzShop(); } else if (b.dataset.i) { sel = SHOP[b.dataset.i]; joy = 0.9; play('tap'); mark(); } else if (b.dataset.c) { color = +b.dataset.c; if (sel.kind !== 'outfit') sel = SHOP.find((q) => q.kind === 'outfit' && q.id === state.hero.outfit) ?? SHOP[0]; play('tap'); mark(); paint('outfit'); } else if ('back' in b.dataset) { play('tap'); s.hidden = true; s.innerHTML = ''; go(page); } else if ('ok' in b.dataset) {
       const have = owns(state, sel.kind, sel.id); if (!have && !buy(state, sel)) { play('bad'); toast(`Dir fehlen noch ${num(sel.price - state.coins)} Pawli.`); return; }
       state.hero = look(); joy = 1.6; play(have ? 'place' : 'reveal4'); persist(); avatar(); mark(); toast(have ? `${name(sel)} angezogen.` : `${name(sel)} gehört jetzt dir!`);
     }
   };
+}
+/** Glanz-Tricks kaufen, ansehen und beibringen. Die Vorschau spielt die echte Szene ab */
+function glanzShop(sel = 'peace') {
+  const s = $('#editor'); world.stop(); s.hidden = false; let demo = glanzDemo(sel);
+  s.innerHTML = `<div class="preview"><canvas aria-hidden="true"></canvas><h1>Laden</h1><span class="coins money"></span></div>
+    <div class="form">${shopTabs(1)}<p class="hint">Ein Glanz-Trick ist eine Interaktion, die jedes Veli lernen kann. Beibringen kostet eine Glanz-Ladung, die erste liegt jedem Trick bei.</p>
+    <div class="glanzlist">${Object.entries(GLANZ).map(([k, q]) => `<button data-k="${k}"><img src="assets/welt/${q.icon}.png" alt=""><span><b>${q.name}</b>${q.text}<small></small></span></button>`).join('')}</div>
+    <div class="ladung"><img src="assets/welt/glanz.png" alt=""><span><b>Glanz-Ladung</b><small></small></span><button class="btn alt" data-charge>Kaufen<small>${PAWLI}${LADUNG}</small></button></div></div>
+    <div class="foot"><button class="btn alt" data-back>Zurück</button><button class="btn" data-ok></button></div>`;
+  const mark = () => {
+    $('.money', s).innerHTML = `${PAWLI}${num(state.coins)}`; $('.ladung small', s).textContent = `Du hast ${state.glanz.charge}. Gilt für jeden Trick.`;
+    for (const b of s.querySelectorAll('[data-k]')) { const k = b.dataset.k, q = GLANZ[k], n = Object.values(state.glanz.cats).filter((l) => l.includes(k)).length; b.setAttribute('aria-pressed', k === sel); $('small', b).innerHTML = state.glanz.own.includes(k) ? `Freigeschaltet${n ? `, ${n} Veli ${n === 1 ? 'kann' : 'können'} ihn` : ''}` : q.price ? `${PAWLI}${num(q.price)}` : q.how; }
+    const q = GLANZ[sel], own = state.glanz.own.includes(sel), ok = $('[data-ok]', s); ok.disabled = !own && !q.price; ok.innerHTML = own ? 'Beibringen' : q.price ? `Kaufen<small>${PAWLI}${num(q.price)}</small>` : 'Noch gesperrt';
+  };
+  mark(); const bg = cached(theme(), 0.7), c = CAT[state.companion];
+  live($('canvas', s), 400, (g, W, Hh, t, dt) => { bg(g, W, Hh); place(g, W / 2, Hh - 30, Math.min(1.7, (Hh - 70) / 120), () => demo.draw(g, c, t, dt)); });
+  s.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tab) { play('tap'); if (!+b.dataset.tab) shop(); } else if (b.dataset.k) { sel = b.dataset.k; demo = glanzDemo(sel); play('tap'); mark(); } else if ('back' in b.dataset) { play('tap'); s.hidden = true; s.innerHTML = ''; go(page); } else if ('charge' in b.dataset) { chargeUp() && mark(); } else if ('ok' in b.dataset) {
+      if (state.glanz.own.includes(sel)) { play('tap'); teachTrick(sel, mark); return; }
+      if (!buyGlanz(state, sel)) { play('bad'); toast(`Dir fehlen noch ${num(GLANZ[sel].price - state.coins)} Pawli.`); return; }
+      persist(); play('reveal4'); mark(); glanzWon(sel, mark, 'Gekauft');
+    }
+  };
+}
+function chargeUp() { if (!buyLadung(state)) { play('bad'); toast(`Dir fehlen noch ${num(LADUNG - state.coins)} Pawli.`); return false; } persist(); play('ladung'); toast(`Du hast jetzt ${state.glanz.charge} Glanz-${state.glanz.charge === 1 ? 'Ladung' : 'Ladungen'}.`); return true; }
+/** Neuer Glanz-Trick: verdient oder gekauft */
+function glanzWon(k, done = () => {}, title = 'Neuer Glanz-Trick') {
+  const q = GLANZ[k]; play('reveal4');
+  sheet(`<canvas aria-hidden="true"></canvas><div class="meta"><h2>${title}: ${q.name}</h2></div><p>${q.text}</p><p><b>Dazu gibt es eine Glanz-Ladung.</b> Damit bringst du den Trick einem Veli deiner Wahl bei.</p><div class="row"><button class="btn alt" data-close>Später</button><button class="btn" data-teach>Beibringen</button></div>`, (s, close) => {
+    const bg = cached(theme(), 0.7), demo = glanzDemo(k), c = CAT[state.companion]; live($('canvas', s), 360, (g, W, Hh, t, dt) => { bg(g, W, Hh); place(g, W / 2, Hh - 22, 1.05, () => demo.draw(g, c, t, dt)); });
+    $('[data-teach]', s).onclick = (e) => { e.stopPropagation(); play('tap'); close(); teachTrick(k, done); };
+  });
+}
+/** Ohne Ladung erst eine anbieten, danach weitermachen */
+function needCharge(next) {
+  if (state.glanz.charge > 0) { next(); return; }
+  sheet(`<div class="step"><img src="assets/welt/glanz.png" alt=""><h2>Keine Glanz-Ladung mehr</h2><p>Jedes Beibringen verbraucht eine Ladung. Du kannst so viele nachkaufen, wie du magst.</p></div><div class="row"><button class="btn alt" data-close>Zurück</button><button class="btn" data-buy>Kaufen<small>${PAWLI}${LADUNG}</small></button></div>`, (s, close) => { $('[data-buy]', s).onclick = (e) => { e.stopPropagation(); if (chargeUp()) { close(); next(); } }; });
+}
+const learned = (k, id, done) => { if (!teach(state, k, id)) return; persist(); play('ladung'); play('froh', id); toast(`${CAT[id].name} kann jetzt „${GLANZ[k].name}“!`); done(); };
+/** Trick steht fest, Veli wählen */
+function teachTrick(k, done = () => {}) {
+  if (Object.keys(state.cats).every((id) => taught(state, id).includes(k))) { toast('Alle deine Veli können diesen Trick schon.'); return; }
+  needCharge(() => { done(); pickCats({ title: `Wer lernt „${GLANZ[k].name}“?`, text: `Kostet 1 Glanz-Ladung, du hast ${state.glanz.charge}. Der Trick bleibt dem Veli für immer.`, max: 1, current: taught(state, state.companion).includes(k) ? [] : [state.companion], ok: 'Beibringen', only: (id) => !taught(state, id).includes(k), done: ([id]) => learned(k, id, done) }); });
+}
+/** Veli steht fest, Trick wählen */
+function teachCat(id) {
+  const list = state.glanz.own.filter((k) => !taught(state, id).includes(k));
+  needCharge(() => sheet(`<h2>Was soll ${CAT[id].name} lernen?</h2><p>Kostet 1 Glanz-Ladung, du hast ${state.glanz.charge}.</p><div class="glanzlist">${list.map((k) => `<button data-k="${k}"><img src="assets/welt/${GLANZ[k].icon}.png" alt=""><span><b>${GLANZ[k].name}</b>${GLANZ[k].text}</span></button>`).join('')}</div><button class="btn alt" data-close>Zurück</button>`, (s, close) => { for (const b of s.querySelectorAll('[data-k]')) b.onclick = (e) => { e.stopPropagation(); close(); learned(b.dataset.k, id, () => detail(id)); }; }));
+}
+
+/* ---------- Foto-Studio ---------- */
+function openStudio() {
+  world.stop(); const s = $('#editor'); s.hidden = false;
+  studio(s, { state, theme: theme(), inApp, live, cached, place, sheet, toast, play, pickCats, onProfile: (url) => { state.photo = url; persist(); avatar(); }, onClose: () => { s.hidden = true; s.innerHTML = ''; go(page); } });
 }
 /** Kurze Einführung, jederzeit zu überspringen und über das „?“ wiederholbar */
 function intro(first = false) {
@@ -559,6 +622,6 @@ document.fonts?.load('800 20px "Baloo 2"');
 $('#toast').textContent = 'Die Veli wachen auf …'; $('#toast').classList.add('on');
 await Promise.race([Promise.all([H.load([...themeSprites(theme()).slice(0, 4), `katzen/${state.companion}`]), state.hero && H.heroReady(state.hero)]), new Promise((r) => setTimeout(r, 6000))]);
 $('#toast').classList.remove('on');
-if (state.hero) { avatar(); go('wiese'); daily(); tend(true); } else editor();
+if (state.hero) { avatar(); go('wiese'); persist(); daily(); tend(true); } else editor();
 getNews();
 if (inApp) ask('bereit').then((a) => a === 'neu' && window.updateDa());

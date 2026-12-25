@@ -4,6 +4,7 @@ import { HEART, blob, bubble, dot, label, line, shade } from './draw/pen.js';
 import * as S from './draw/scene.js';
 import { WELT } from './sprite-index.js';
 import { Schlitten } from './schlitten.js';
+import { taught } from './save.js';
 import { ACTIONS, STAR_ACTS, Scene, above, actionsFor, wishBubble } from './interact.js';
 
 export const MAP = { w: 1300, h: 1720 };
@@ -20,6 +21,7 @@ export const STATIONS = [
   { id: 'laden', name: 'Kleiderladen', label: 'Laden betreten', x: 400, y: 1440, at: [400, 1488], top: 152, img: 'laden' },
   { id: 'faehrte', name: 'Fährten-Dienst', label: 'Fährten-Dienst', x: 232, y: 1050, at: [232, 1096], top: 116 },
   { id: 'brett', name: 'Infobrett', label: 'Infobrett lesen', x: 748, y: 1016, at: [748, 1056], top: 116, img: 'brett' },
+  { id: 'studio', name: 'Foto-Studio', label: 'Foto-Studio', x: 268, y: 470, at: [276, 520], top: 118, img: 'studio' },
 ];
 // Bänke: Standort, Sitzplätze für Figur und Begleitung [x, Sitzhöhe], Sortiertiefe y, Platz davor (Abstand nach unten)
 export const BENCHES = [
@@ -27,11 +29,11 @@ export const BENCHES = [
   { x: 1066, y: 1066, seats: [[1012, 14], [1112, 35]], depth: 1070, front: 1100, box: [80, 100] },
 ];
 // Kreise, durch die man nicht laufen kann: x, y, Radius
-const SOLID = [[570, 392, 52], [650, 384, 60], [730, 392, 52], [650, 882, 66], [212, 688, 62], [262, 688, 74], [312, 688, 62], [950, 754, 15], [1110, 754, 15], [950, 1258, 48], [1020, 1250, 52], [1090, 1258, 48], [650, 1392, 34], [1030, 440, 56], [350, 1426, 34], [400, 1426, 36], [450, 1426, 34], [748, 1004, 34]];
-const PATHS = ['M650 440C640 560 662 700 650 820', 'M650 960C640 1100 662 1260 650 1450', 'M560 900C470 910 400 850 268 800', 'M740 900C840 900 900 850 1030 806', 'M640 1090C520 1130 420 1250 290 1330', 'M660 1090C780 1130 900 1260 1020 1346', 'M660 600C780 590 900 560 1010 490', 'M640 1470C560 1506 470 1500 400 1494'];
+const SOLID = [[570, 392, 52], [650, 384, 60], [730, 392, 52], [650, 882, 66], [212, 688, 62], [262, 688, 74], [312, 688, 62], [950, 754, 15], [1110, 754, 15], [950, 1258, 48], [1020, 1250, 52], [1090, 1258, 48], [650, 1392, 34], [1030, 440, 56], [350, 1426, 34], [400, 1426, 36], [450, 1426, 34], [748, 1004, 34], [232, 456, 34], [288, 456, 34], [326, 466, 18]];
+const PATHS = ['M650 440C640 560 662 700 650 820', 'M650 960C640 1100 662 1260 650 1450', 'M560 900C470 910 400 850 268 800', 'M740 900C840 900 900 850 1030 806', 'M640 1090C520 1130 420 1250 290 1330', 'M660 1090C780 1130 900 1260 1020 1346', 'M660 600C780 590 900 560 1010 490', 'M640 1470C560 1506 470 1500 400 1494', 'M655 610C520 640 380 590 286 530'];
 
 // Halbe Standbreite für Schatten und Bewuchs
-const FOOT = { baum: 22, busch: 30, deko: 30, haus: 84, wahrzeichen: 46, saum: 12, laterne: 9, zaun: 38, bank: 44, stein: 24, beet: 44, tafel: 40, laden: 78, tor: 64, buehne: 98, brunnen: 78, stumpf: 34, wegweiser: 9, laube: 116, katzenhaus: 54, fass: 20, kiste: 28, kissen: 36, teich: 20, picknick: 60, brett: 38 };
+const FOOT = { baum: 22, busch: 30, deko: 30, haus: 84, wahrzeichen: 46, saum: 12, laterne: 9, zaun: 38, bank: 44, stein: 24, beet: 44, tafel: 40, laden: 78, tor: 64, buehne: 98, brunnen: 78, stumpf: 34, wegweiser: 9, laube: 116, katzenhaus: 54, fass: 20, kiste: 28, kissen: 36, teich: 20, picknick: 60, brett: 38, studio: 58 };
 // Stimmung: Farbschleier oben links und unten rechts, Leuchtkraft der Lampen, Glühwürmchen
 const LIGHT = {
   alltag: { a: 'rgba(255,206,120,.2)', b: 'rgba(96,58,140,.2)', glow: 0.55, fly: '#fff3a8' }, fruehling: { a: 'rgba(255,220,190,.2)', b: 'rgba(150,80,150,.14)', glow: 0.4, fly: '#fff6d8' }, sommer: { a: 'rgba(255,226,140,.18)', b: 'rgba(230,110,70,.14)', glow: 0.35, fly: null },
@@ -164,7 +166,7 @@ export class World {
 
   /* ---------- Interaktionen ---------- */
   /** Katze auswählen (oder null): sie bleibt stehen, die Knöpfe erscheinen */
-  select(cat) { if (this.selected === cat) return; this.selected = cat; if (cat) load([...new Set([...actionsFor(this.theme, true).map((k) => `welt/${ACTIONS[k].icon}`), ...(STAR_ACTS[cat.id] ? [`welt/${STAR_ACTS[cat.id].icon}`] : []), 'welt/geschenk', 'welt/geschenkauf', 'welt/geist', 'welt/blatt'])]); this.onSelect?.(cat); }
+  select(cat) { if (this.selected === cat) return; this.selected = cat; if (cat) load([...new Set([...[...actionsFor(this.theme, true), ...taught(this.state, cat.id)].map((k) => `welt/${ACTIONS[k].icon}`), ...(STAR_ACTS[cat.id] ? [`welt/${STAR_ACTS[cat.id].icon}`] : []), 'welt/geschenk', 'welt/geschenkauf', 'welt/geist', 'welt/blatt'])]); this.onSelect?.(cat); }
   get buddy() { return this.cats[0]; }
   act(kind, cat, trick) {
     if (this.scene) return;
@@ -283,9 +285,10 @@ export class World {
 
   /** Katze in einer Szene zeichnen. look: { pose, mood, dir, lift, dx, walk, air, in, hide } */
   actor(g, s, t) {
-    const l = s.look, cat = CAT[s.cat.id], dx = l.dx ?? 0, lift = l.lift ?? 0; if (l.hide) return; if (l.in === undefined && !s.cat.spot) shadow(g, dx, 0, TYPES[cat.type].w * CS * (1 - lift / 140));
+    const l = s.look, cat = CAT[s.cat.id], dx = l.dx ?? 0, lift = l.lift ?? 0; if (l.hide || l.alpha <= 0) return; g.save(); g.globalAlpha *= l.alpha ?? 1; if (l.in === undefined && !s.cat.spot) shadow(g, dx, 0, TYPES[cat.type].w * CS * (1 - lift / 140));
     const body = () => { g.save(); g.translate(dx, -lift); g.scale(CS, CS); if (l.walk) drawCatWalk(g, cat, { phase: s.cat.phase, dir: l.dir ?? s.cat.dir, air: l.air }); else drawCat(g, cat, { t, pose: l.pose ?? '', mood: l.mood ?? '', dir: l.dir < 0 ? -1 : 1 }); g.restore(); };
     if (l.in === undefined) body(); else { g.save(); g.translate(dx, 0); above(g, l.in, () => { g.translate(-dx, 0); body(); }); g.restore(); }
+    g.restore();
   }
 
   start() { if (this.running) return; this.running = true; this.last = performance.now(); const f = (n) => { if (!this.running) return; const dt = Math.min(0.05, (n - this.last) / 1000); this.last = n; this.update(dt); this.draw(dt); requestAnimationFrame(f); }; requestAnimationFrame(f); }
