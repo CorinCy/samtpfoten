@@ -1,1 +1,17 @@
-[]
+[
+ {
+  "id": "brett-1",
+  "ab": "2099-12-31",
+  "art": "Hinweis",
+  "titel": "Probelauf",
+  "kurz": "Technischer Test, erscheint nie im Spiel.",
+  "bild": "news/brett/3d9e175c9c28c090.png",
+  "text": [
+   "{name} testet das Formular. [Er/Sie] ist zufrieden.",
+   {
+    "bild": "news/brett/cb3906e13b7347b3.png"
+   },
+   "Zweiter Absatz."
+  ]
+ }
+]

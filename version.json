@@ -1,6 +1,6 @@
 {
- "version": 29969371,
- "name": "2026.12.25 02:31",
+ "version": 29969374,
+ "name": "2026.12.25 02:34",
  "shell": 2,
  "files": {
   "assets/figur/augen.png": "5877addb1d6bb86eeff5b2865815f0364609fc717ec79eae10f95ef45d376614",
@@ -440,7 +440,9 @@
   "news/bilder/vahti.png": "56598e95e61a37528bc0eec39b7ec9b715e600053679f3ddc95e595209f4e5ac",
   "news/bilder/wiese.png": "0c9201e5669e3bf2dd377672246232e47bf4306697672603a55a65cc0a6e474b",
   "news/bilder/wunsch.png": "1910441a1668d28f7a5fae54c1517effa456c898b91094acb6e018b623a5644c",
-  "news/brett.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+  "news/brett.json": "4f2bf54fda072e960a36afcf9f182187980ff0d1c455dbb7b787d88a3c8e7d6b",
+  "news/brett/3d9e175c9c28c090.png": "bf97f45a8528bed7205b3792cee7155051fc2d5592a56b7efb4763ff407698d3",
+  "news/brett/cb3906e13b7347b3.png": "c0f68a5f09e589ffcb1b81f5124cd1fe85aa2bdb9a5d606499c600945708a095",
   "news/news.json": "cd89e087ba5eebf977bb7ce4f9e458a978e7001d5493c1a513c14f4892e4f06b"
  }
 }
