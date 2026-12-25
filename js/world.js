@@ -54,12 +54,19 @@ export class World {
     this.input();
   }
 
+  /** Gesprächspartner auf der Wiese: { id, name, x, y, mark } oder null. talk: Veli, die gerade angesprochen werden können */
+  setNpc(n, talk = []) {
+    this.npc = n && { ...n, npc: n.id, id: 'npc', label: 'Ansprechen', at: [n.x, n.y + 34], top: 66 }; this.talk = new Set(talk); if (n) load([`katzen/${n.id}`]);
+    this.solid = this.solid.filter((c) => !c.npc); if (n) this.solid.push(Object.assign([n.x, n.y - 4, 12], { npc: 1 }));
+  }
+  get places() { return this.npc ? [this.npc, ...STATIONS] : STATIONS; }
+
   setTheme(id) {
     if (this.theme === id) return;
     this.theme = id; this.th = THEMES[id]; this.light = LIGHT[id] ?? LIGHT.alltag;
     this.weather = new S.Weather(this.th.fall);
     load([...S.themeSprites(id), 'welt/stern', 'welt/pawli', 'welt/picknick', 'welt/kissen', ...SNOWY.map((n) => `welt/${this.th.snow ? 'schnee/' : ''}${n}`)]);
-    this.standUp(); this.build(); this.left = []; this.wish = null; this.endScene(false); this.select(null);
+    this.standUp(); this.build(); if (this.npc) this.solid.push(Object.assign([this.npc.x, this.npc.y - 4, 12], { npc: 1 })); this.left = []; this.wish = null; this.endScene(false); this.select(null);
   }
 
   build() {
@@ -230,7 +237,7 @@ export class World {
     const owned = Object.keys(this.state.cats).filter((id) => id !== this.state.companion);
     const keep = this.cats.filter((c) => c.id !== this.state.companion && owned.includes(c.id)).map((c) => c.id);
     const newest = owned.reverse().filter((id) => !keep.includes(id));
-    const ids = [this.state.companion, ...[...newest, ...keep].slice(0, 6)];
+    const ids = [this.state.companion, ...[...newest, ...keep].slice(0, 6)]; if (this.guest && !ids.includes(this.guest)) ids[ids.length - 1] = this.guest; // im Paralog ist Mimi immer dabei
     load(ids.map((id) => `katzen/${id}`));
     if (this.buddy?.id !== this.state.companion) { this.riding = false; this.wish = null; }
     this.cats = ids.map((id, i) => {
@@ -254,7 +261,7 @@ export class World {
     const end = (e) => { if (play === e.pointerId) { play = null; return; } const s = this.stick; if (!s || s.id !== e.pointerId) return; this.stick = null; if (!s.drag && e.type === 'pointerup') this.tap(s.x, s.y); };
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
     addEventListener('keydown', (e) => {
-      if (!this.running || e.target.closest?.('input,button')) return;
+      if (!this.running || this.hold || e.target.closest?.('input,button')) return;
       const k = e.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { this.keys.add(k); this.target = null; e.preventDefault(); }
       if ((k === 'e' || k === ' ' || k === 'enter') && (this.bench || this.nearBench)) { e.preventDefault(); if (this.bench) this.standUp(); else this.sitDown(this.nearBench); return; }
@@ -272,7 +279,7 @@ export class World {
     this.select(null); const bench = BENCHES.find((b) => Math.abs(b.x - x) < b.box[0] && y < b.y + 6 && y > b.y - b.box[1]);
     if (this.bench) { const same = this.bench.x === bench?.x; this.standUp(); if (same) return; }
     if (bench) { this.sitDown(bench); return; }
-    const st = STATIONS.find((s) => Math.abs(s.x - x) < 95 && y < s.y + 50 && y > s.y - s.top - 20);
+    const n = this.npc, st = n && Math.abs(n.x - x) < 40 && y < n.y + 16 && y > n.y - 84 ? n : STATIONS.find((s) => Math.abs(s.x - x) < 95 && y < s.y + 50 && y > s.y - s.top - 20);
     if (st && this.near === st) { this.onStation(st.id); return; }
     this.target = st ? [...st.at] : [x, y];
   }
@@ -296,6 +303,7 @@ export class World {
 
   update(dt) {
     this.t += dt;
+    if (this.hold) { this.stick = null; this.target = null; this.keys.clear(); }
     const h = this.hero, k = this.keys, has = (...a) => a.some((q) => k.has(q));
     let dx = has('arrowright', 'd') - has('arrowleft', 'a'), dy = has('arrowdown', 's') - has('arrowup', 'w');
     if (this.stick?.drag) { dx = this.stick.dx; dy = this.stick.dy; }
@@ -320,7 +328,7 @@ export class World {
     if (this.selected && !this.scene && this.selected !== this.buddy && Math.hypot(this.selected.x - h.x, this.selected.y - h.y) > 330) this.select(null);
     this.shift += ((this.selected && !this.scene ? (this.panel ?? 184) / 2 / (this.zoom || 1) : 0) - this.shift) * Math.min(1, dt * 6);
     if (!this.scene && (this.wishTimer -= dt) < 0) { if (this.wish) { this.wish = null; this.wishTimer = 35 + Math.random() * 30; } else { const l = actionsFor(this.theme, true, CAT[this.buddy?.id]).filter((k) => !['huckepack', 'suchen'].includes(k)); this.wish = l[Math.floor(Math.random() * l.length)]; load([`welt/${(this.wish === 'extra' ? STAR_ACTS[this.buddy.id] : ACTIONS[this.wish]).icon}`]); this.wishTimer = 45; } }
-    this.near = this.bench ? null : STATIONS.find((s) => Math.hypot(s.at[0] - h.x, s.at[1] - h.y) < 80) ?? null;
+    this.near = this.bench ? null : this.places.find((s) => Math.hypot(s.at[0] - h.x, s.at[1] - h.y) < 80) ?? null;
     this.nearBench = this.bench || this.near ? null : BENCHES.find((b) => Math.hypot(b.x - h.x, (b.front - h.y) * 1.4) < 62) ?? null;
     this.cats.forEach((c, i) => {
       c.happy = Math.max(0, c.happy - dt); if (this.scene?.cat === c) { c.moving = false; c.rest = ''; return; }
@@ -385,6 +393,7 @@ export class World {
     const sc = this.scene;
     if (sc?.phase === 'do') list.push({ top: 1, y: sc.cat.y, f: () => at(sc.cat.x, sc.cat.y - (sc.cat.spot?.[2] ?? 0), () => { sc.back(g, t); this.actor(g, sc, t); }) });
     for (const q of this.cats) if (seen(q, 90) && !(sc?.phase === 'do' && sc.cat === q) && !(this.riding && q === this.buddy)) list.push({ y: q.y, f: () => at(q.x, q.y - (q.spot?.[2] ?? 0), () => { const cat = CAT[q.id]; shadow(g, 0, 0, TYPES[cat.type].w, q.spot ? 0.14 : 0.24); if (q.moving) drawCatWalk(g, cat, q); else drawCat(g, cat, { t: t + q.id.length, mood: q.happy > 0 ? 'happy' : '', pose: q.happy > 0 ? '' : q.rest, idle: !q.rest, dir: q.dir < 0 ? -1 : 1 }); }, CS) });
+    const np = this.npc; if (np && seen(np, 90)) list.push({ y: np.y, f: () => at(np.x, np.y, () => { shadow(g, 0, 0, TYPES[CAT[np.npc].type].w); const near = this.near === np, dx = h.x - np.x; drawCat(g, CAT[np.npc], { t, pose: near && Math.abs(dx) > 24 ? 'side' : '', dir: dx < 0 ? -1 : 1, idle: !near }); }, CS) });
     list.push({ top: 1, y: h.y, f: () => at(h.x, h.y - (h.lift ?? 0), () => { if (!h.lift) shadow(g, 0, 0, 27); const sit = !!this.bench?.sat, acting = sc?.phase === 'do' && !h.moving && !sc.def.roam; drawHero(g, this.state.hero, { t, phase: h.phase, moving: h.moving, face: sit ? 0 : acting ? -sc.side : h.dir, arms: acting ? sc.arms : this.bench?.jump && !sit ? 'cheer' : '', sit, mood: sit && (this.buddy?.happy > 0 || this.buddy?.rest === 'sleep') ? 'happy' : '' });
       if (this.riding) { const c = CAT[this.buddy.id], b = h.moving ? Math.abs(Math.sin(h.phase)) * 3 : Math.sin(t * 2.2) * 0.8; g.translate(0, -112 - b); g.scale(0.62, 0.62); drawCat(g, c, h.moving && Math.abs(h.dir) < 4 ? { t, pose: 'side', dir: h.dir < 0 ? -1 : 1 } : { t, pose: Math.abs(h.dir) > 2 ? 'back' : '', mood: this.buddy.happy > 0 ? 'happy' : '' }); } }, HS) });
     if (sc?.phase === 'do') list.push({ top: 1, y: Math.max(sc.cat.y, h.y) + 1, f: () => at(sc.cat.x, sc.cat.y - (sc.cat.spot?.[2] ?? 0), () => sc.front(g, t)) });
@@ -396,7 +405,9 @@ export class World {
     this.mood(g, t, cx, cy, vw, vh);
     if (sc?.phase === 'do' && sc.def.sky) at(sc.cat.x, sc.cat.y, () => sc.def.sky(sc, g, t));
     if (this.wish && !sc && this.buddy) { const b = this.buddy, k = b.id && CAT[b.id].type === 'smol' ? 48 : 66; at(this.riding ? h.x + 34 : b.x, (this.riding ? h.y - 128 : b.y - k) + Math.sin(t * 2.6) * 2, () => wishBubble(g, this.wish, t, b.id)); }
-    for (const s of STATIONS) { const d = Math.hypot(s.at[0] - h.x, s.at[1] - h.y); if (d > 300 || !seen(s, 60)) continue; at(s.x, s.y - s.top - 8 + Math.sin(t * 2.2) * 2, () => { g.font = '700 15px "Baloo 2"'; const q = this.state.scout, name = s.id === 'faehrte' && q ? `${CAT[q.id].name} ist auf Fährte` : s.name, w = g.measureText(name).width + 24, y = s.y - s.top - 8, hides = Math.abs(s.x - h.x) < w / 2 + 20 && y > h.y - 104 && y - 34 < h.y - 34; g.globalAlpha = Math.min(1, (300 - d) / 70) * (hides ? 0.25 : 1); bubble(g, 0, 0, w, 26, this.near === s ? '#ffe7a0' : '#fffaf0'); g.textAlign = 'center'; g.fillStyle = '#44303f'; g.fillText(name, 0, -15.5); }); }
+    // Zeichen für Gespräche: Ausrufezeichen über der Hauptperson, Pünktchen über Veli, die etwas dazu sagen können
+    if (!sc && !this.hold) { const hint = (x, y, text, w) => at(x, y + Math.sin(t * 3) * 2.5, () => { bubble(g, 0, 0, w, 25, '#ffe7a0'); g.font = '800 19px "Baloo 2"'; g.textAlign = 'center'; g.fillStyle = '#44303f'; g.fillText(text, 0, -13.5); }); if (np?.mark && seen(np, 60)) hint(np.x, np.y - 66 - (Math.hypot(np.at[0] - h.x, np.at[1] - h.y) < 300 ? 36 : 0), np.mark, 30); for (const q of this.cats) if (this.talk?.has(q.id) && q !== this.selected && !(this.riding && q === this.buddy) && seen(q, 40)) hint(q.x, q.y - 62 - (q.spot?.[2] ?? 0), '…', 34); }
+    for (const s of this.places) { const d = Math.hypot(s.at[0] - h.x, s.at[1] - h.y); if (d > 300 || !seen(s, 60)) continue; at(s.x, s.y - s.top - 8 + Math.sin(t * 2.2) * 2, () => { g.font = '700 15px "Baloo 2"'; const q = this.state.scout, name = s.id === 'faehrte' && q ? `${CAT[q.id].name} ist auf Fährte` : s.name, w = g.measureText(name).width + 24, y = s.y - s.top - 8, hides = Math.abs(s.x - h.x) < w / 2 + 20 && y > h.y - 104 && y - 34 < h.y - 34; g.globalAlpha = Math.min(1, (300 - d) / 70) * (hides ? 0.25 : 1); bubble(g, 0, 0, w, 26, this.near === s ? '#ffe7a0' : '#fffaf0'); g.textAlign = 'center'; g.fillStyle = '#44303f'; g.fillText(name, 0, -15.5); }); }
     for (const p of this.pops) if (p.t > 0) at(p.x, p.y - p.t * 34, () => { g.globalAlpha = 1 - p.t ** 2; if (p.kind === 'heart') { g.scale(0.7, 0.7); blob(g, HEART, '#f0647f', 2.2); } else label(g, p.text ?? '+5', 0, 0, 20, p.kind === 'scout' ? '#bdf0c8' : '#ffe08a'); });
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.weather.draw(g, W, H, t, dt);

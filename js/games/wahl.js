@@ -78,7 +78,7 @@ export class Wahl {
     // Geschenke
     this.buttons().forEach((x, i) => { const p = new Path2D(); p.roundRect(x - 43, this.by - 42, 86, 84, 22); g.save(); g.translate(0, 5); blob(g, p, '#8a5a40', 2.4); g.restore(); blob(g, p, this.lock > 0 ? '#ddd0c4' : '#fff6e4', 2.4); at(g, x, this.by, 1.25, () => icon(g, WISHES[i])); });
     for (const q of this.items) { const e = q.t; at(g, q.x + (104 - q.x) * e, q.y + (f - 60 - q.y) * e - Math.sin(e * Math.PI) * 60, 1, () => icon(g, q.k)); }
-    if (this.count > 0) { label(g, ROUND_NAMES[this.rounds.length - 1], W / 2, f - 104, 40, '#ffe08a'); label(g, 'Gib deiner Katze, was sie sich wünscht!', W / 2, f - 72, 19); }
+    if (this.count > 0) { label(g, ROUND_NAMES[this.rounds.length - 1], W / 2, f - 104, 40, '#ffe08a'); label(g, 'Erfüll den Wunsch deines Veli!', W / 2, f - 72, 19); }
   }
   tree(g, t) {
     const H = this.H, top = 92, slot = Math.min(80, (H - 210) / 8), xs = [52, 156, 256, 346], ys = [0, 1, 2, 3].map((r) => Array.from({ length: 8 >> r }, (_, i) => top + 34 + slot * ((i + 0.5) * 2 ** r - 0.0)));

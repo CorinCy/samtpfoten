@@ -12,7 +12,7 @@ export const GAMES = {
   lauf: { name: 'Wollknäuel-Lauf', time: 40, how: 'Tippe zum Springen, tippe in der Luft noch einmal für den Doppelsprung. Sammle Wollknäuel und bleib mit deinen drei Herzen auf den Pfoten.', unit: 'Wollknäuel', coins: (s) => Math.min(150, s * 5) },
   streicheln: { name: 'Streichelzeit', time: 30, how: 'Streichle dein Veli mit dem Finger, solange es schnurrt. Legt es die Ohren an, sofort loslassen, sonst verliert es die Laune.', unit: 'Schnurrherzen', coins: (s) => Math.min(150, s * 15) },
   takt: { name: 'Pfotentakt', how: 'Störenfriede hüpfen im Takt der Musik auf dein Team zu. Tippe genau dann, wenn einer auf der roten Spalte landet.', note: `${LEVELS} Level, alle fünf wartet ein Endgegner.` },
-  wahl: { name: 'Katzenwahl', how: 'Acht Katzen, drei Runden. Gib deiner Kandidatin schnell, was sie sich wünscht, und sammle so Stimmen. Fähnchen verdoppeln fünf Sekunden lang alles. Liegst du zurück, hilft der Aufholbonus.', note: `Bis zu ${PRIZES.at(-1)} Pawli für den Wahlsieg.` },
+  wahl: { name: 'Katzenwahl', how: 'Acht Veli, drei Runden. Gib deiner Kandidatin schnell, was sie sich wünscht, und sammle so Stimmen. Fähnchen verdoppeln fünf Sekunden lang alles. Liegst du zurück, hilft der Aufholbonus.', note: `Bis zu ${PRIZES.at(-1)} Pawli für den Wahlsieg.` },
   schnee: { name: 'Schneeballschlacht', how: 'Hinter dem Wall bist du sicher. Zum Werfen muss dein Veli kurz aufstehen, triff das andere, solange es draußen ist. Eine Finte aus Schneestaub lockt es heraus und macht deinen nächsten Wurf schneller, erst danach geht die nächste Finte.', note: 'Drei Leben für jede Seite. Fünf Treffer auf den Wall reißen ihn ein.' },
 };
 const W = 400; // logische Breite, die Höhe folgt dem Bildschirm
@@ -60,7 +60,7 @@ class Lauf {
   update(dt, left) {
     const v = 215 + (1 - left) * 125, dx = v * dt;
     this.dist += dx; this.phase += dt * 15; this.safe -= dt;
-    this.vy -= 1350 * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.jumps = 0; }
+    this.vy -= 1350 * dt; if (this.cat?.type === 'eule') this.vy = Math.max(this.vy, -190); this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.jumps = 0; }
     this.trail.push(this.y); if (this.trail.length > 400) this.trail.splice(0, 200);
     this.next -= dx;
     if (this.next < 0) {

@@ -79,6 +79,10 @@ const SOUNDS = {
   aufloesen: () => { wind(0, 1.5, 2600, 500, 0.12); [1760, 1567.98, 1318.51, 1046.5, 880].forEach((f, i) => bell(f, i * 0.2, 1, 0.026)); }, plopp: () => { voiceOf('sine', 260, 900, 0, 0.12, 0.2, 0.006); bell(1046.5, 0.08, 0.9, 0.05); },
   tick2: () => { bell(783.99, 0, 0.7, 0.05); bell(1174.66, 0.09, 0.9, 0.05); }, kette: () => { for (let i = 0; i < 6; i++) bell(2600 + (i % 3) * 420, i * 0.045, 0.16, 0.022); }, uhrtick: () => { hiss(0, 0.03, 3600, 0.4, 3); hiss(0.25, 0.03, 2500, 0.3, 3); },
   klick: () => { hiss(0, 0.04, 3000, 0.45, 2); hiss(0.09, 0.05, 1500, 0.4, 1.5); }, ladung: () => [1046.5, 1318.51, 1760, 2093].forEach((f, i) => bell(f, i * 0.06, 1.1, 0.045)),
+  // Eulenruf „Hu-huu“ und die Silben der Dialoge
+  huhu: () => { const f = 372 + Math.random() * 26; for (const [at, len, k] of [[0, 0.16, 0.96], [0.24, 0.42, 1]]) { voiceOf('sine', f * k * 0.94, f * k, at, len, 0.11, 0.04); voiceOf('sine', f * k * 1.9, f * k * 2, at, len * 0.8, 0.018, 0.04); hiss(at, len * 0.7, 700, 0.03); } },
+  empoert: (id) => { if (CAT[id]?.species !== 'vogel') return; for (let i = 0; i < 3; i++) { voiceOf('triangle', 620 - i * 40, 430, i * 0.1, 0.09, 0.06, 0.008); hiss(i * 0.1, 0.07, 1500, 0.06); } },
+  silbe: (id) => { const f = (CAT[id]?.species === 'vogel' ? 300 : 460 * pitchOf(id)) * (0.92 + Math.random() * 0.2); tone(f, f * 1.12, 0, 0.055, 'triangle', 0.04); },
   coin: () => { tone(880, 900, 0, 0.09, 'triangle'); tone(1320, 1330, 0.07, 0.16, 'triangle'); },
   tap: () => tone(520, 640, 0, 0.07, 'triangle', 0.07),
   jump: () => tone(320, 720, 0, 0.18, 'triangle', 0.09),
@@ -101,6 +105,7 @@ export function play(name, cat) {
   try {
     ac ??= new AudioContext();
     if (ac.state === 'suspended') ac.resume();
+    if (CALLS[name] && name !== 'futter' && CAT[cat]?.species === 'vogel') { SOUNDS.huhu(); return; }
     if (CALLS[name] && call(name, cat)) return;
     (SOUNDS[name] ?? SOUNDS.meow)(cat);
   } catch { /* Ton ist Beiwerk */ }
@@ -109,7 +114,7 @@ export function play(name, cat) {
 /* ---------- Katzenlaute ---------- */
 // Laute je Anlass, einer davon wird zufällig gewählt
 const CALLS = { meow: ['miau', 'miau2', 'miau3', 'miau4', 'miau5', 'miau6', 'miau7', 'gurren1'], froh: ['gurren1', 'gurren2'], futter: ['futter'] };
-const PITCH = { klassik: 1, chonk: 0.84, longboi: 0.94, floof: 0.92, smol: 1.24, zoomie: 1.1 }, laute = new Map(); let hum = null, called = 0;
+const PITCH = { klassik: 1, chonk: 0.84, longboi: 0.94, floof: 0.92, smol: 1.24, zoomie: 1.1, eule: 0.9 }, laute = new Map(); let hum = null, called = 0;
 /** Große Katzen klingen tiefer, kleine höher, dazu hat jede eine kleine eigene Verschiebung */
 export const pitchOf = (id) => { const c = CAT[id]; return c ? PITCH[c.type] * (0.95 + ([...id].reduce((a, q) => a * 31 + q.charCodeAt(0), 7) % 11) / 100) : 1; };
 function laut(name) { let e = laute.get(name); if (!e) { e = { b: null }; laute.set(name, e); fetch(`assets/laute/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((d) => ac.decodeAudioData(d)).then((b) => { e.b = b; }).catch(() => laute.delete(name)); } return e.b; }
@@ -119,7 +124,7 @@ function call(name, cat) {
 }
 /** Schnurren, solange es gebraucht wird: 'schnurren' beim Streicheln, 'schlaf' beim Dösen, leer für Stille */
 export function purr(name, cat) {
-  const want = on ? name : ''; if ((hum?.name ?? '') === want && (!want || hum.cat === cat)) return;
+  const want = on && CAT[cat]?.species !== 'vogel' ? name : ''; if ((hum?.name ?? '') === want && (!want || hum.cat === cat)) return;
   if (hum) { hum.voice.stop(0.5); hum = null; } if (!want) return;
   try { ac ??= new AudioContext(); const b = laut(name); if (!b) return; const v = voice(b, name === 'schlaf' ? 0.45 : 0.6, 0.35); Object.assign(v.src, { loop: true, loopStart: HUM[name].a, loopEnd: HUM[name].b }); v.src.playbackRate.value = 0.5 + pitchOf(cat) / 2; v.src.start(0, HUM[name].a); hum = { name, cat, voice: v }; } catch { /* Ton ist Beiwerk */ }
 }

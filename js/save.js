@@ -6,7 +6,7 @@ export const DAILY = 300;
 export const newState = () => ({
   v: 1, hero: null, coins: 1000, cats: { [STARTER]: { n: 1, bond: 0 } }, companion: STARTER,
   pity: {}, pulls: 0, lastDaily: '', best: {}, takt: 0, stars: {}, hard: false, team: [], resort: { items: [['korb', 1, 2], ['napf', 4, 3]], store: {}, guests: [], day: '', taps: 0 }, theme: 'auto', sound: true, music: true, gift: '', wear: [],
-  fest: '', tickets: 0, gotTickets: [], news: [], scout: null, glanz: { own: [], charge: 0, cats: {} }, photo: '',
+  fest: '', tickets: 0, gotTickets: [], news: [], scout: null, glanz: { own: [], charge: 0, cats: {} }, photo: '', quests: {},
 });
 
 /** Ältere Stände: Kleidung und Farblisten haben sich geändert */

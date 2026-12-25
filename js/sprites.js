@@ -72,7 +72,7 @@ const CC = { w: 208, h: 208, k: 2.85, ox: 104, oy: 190 }, CU = 2.5; // CU: Spiel
 export const CAT_POSE = { sit: 40, blink: 41, happy: 42, cross: 43, side: 44, sideBlink: 45, sideHappy: 46, back: 47, sleep: 48, sleep2: 49, jump: 50, swipe: 51, swipe2: 52, dance: 53, dance2: 54, eat: 55, peace: 64, peace2: 65, uhr: 66, uhr2: 67, uhr3: 68, spiel: 58 };
 // Ruheanimationen je Typ: Zellen 56–59 (act) und 60–63 (act2), Bildfolge und Dauer eines Bildes
 const LOOP = [[0, 1, 2, 3], 0.2], SLOW = [[0, 1, 2, 3], 0.7], REACH = [[0, 1, 2, 2, 2, 2, 3, 0], 0.24];
-const PLAY = { klassik: [LOOP, SLOW], chonk: [[[0, 1, 2, 3], 0.17], SLOW], longboi: [REACH, [[0, 1, 2, 3], 0.45]], floof: [[[0, 1, 2, 3], 0.26], SLOW], smol: [[[0, 1, 2, 1], 0.17], [[0, 1, 2, 3], 0.15]], zoomie: [[[0, 1, 0, 1, 0, 1, 2, 3, 3], 0.13], REACH] };
+const PLAY = { klassik: [LOOP, SLOW], chonk: [[[0, 1, 2, 3], 0.17], SLOW], longboi: [REACH, [[0, 1, 2, 3], 0.45]], floof: [[[0, 1, 2, 3], 0.26], SLOW], smol: [[[0, 1, 2, 1], 0.17], [[0, 1, 2, 3], 0.15]], zoomie: [[[0, 1, 0, 1, 0, 1, 2, 3, 3], 0.13], REACH], eule: [[[0, 1, 2, 3, 3, 3, 2, 1, 0, 0], 0.17], [[0, 1, 2, 2, 1, 3], 0.36]] };
 const actCell = (cat, i, t) => { const [seq, d] = (PLAY[cat.type] ?? PLAY.klassik)[i]; return 56 + i * 4 + seq[Math.floor(t / d) % seq.length]; };
 /** Weg je Schrittfolge: große Katzen machen große Schritte */
 export const catStride = (cat) => WALK.cat * (TYPES[cat.type].amp / 5.6);
@@ -94,12 +94,12 @@ export function drawCat(g, cat, { t = 0, mood = '', pose = '', dir = 1, idle = f
   if (pose === 'act' || pose === 'act2') n = actCell(cat, pose === 'act' ? 0 : 1, t);
   // Zwischendurch zeigt jede Katze von allein, was ihr Typ gern macht
   if (idle && !pose && !mood) { const q = t % 15; if (q > 5 && q < 7.6) n = actCell(cat, 0, q - 5); else if (q > 11) n = actCell(cat, 1, q - 11); }
-  const m = g.getTransform(), size = Math.hypot(m.a, m.b) * CU, still = n >= 40 && n <= 42, breath = 1 + Math.sin(t * 2.4) * 0.008;
+  const m = g.getTransform(), size = Math.hypot(m.a, m.b) * CU, still = n >= 40 && n <= 43, breath = 1 + Math.sin(t * 2.4) * 0.008;
   g.save(); g.scale(1, breath);
   // Große Darstellung nimmt das große Bild, sobald es geladen ist
   const big = still && size > CC.k * 1.25 ? img(`katzen/gross/${cat.id}`).bmp : null;
   const foto = hd && FOTO[n] !== undefined ? img(`katzen/foto/${cat.id}`).bmp : null;
-  if (big) { const w = big.width / 3, s = (CU / CC.k) * (CC.w / w); g.drawImage(big, (n - 40) * w, 0, w, big.height, -CC.ox * (CU / CC.k), -CC.oy * (CU / CC.k), w * s, big.height * s); } else if (foto) { const w = foto.width / 4, i = FOTO[n], s = CU / CC.k; g.scale(dir < 0 ? -1 : 1, 1); g.drawImage(foto, (i % 4) * w, i > 3 ? w : 0, w, w, -CC.ox * s, -CC.oy * s, CC.w * s, CC.h * s); } else catCell(g, cat.id, n, dir);
+  if (big) { const w = big.width / 4, s = (CU / CC.k) * (CC.w / w); g.drawImage(big, (n - 40) * w, 0, w, big.height, -CC.ox * (CU / CC.k), -CC.oy * (CU / CC.k), w * s, big.height * s); } else if (foto) { const w = foto.width / 4, i = FOTO[n], s = CU / CC.k; g.scale(dir < 0 ? -1 : 1, 1); g.drawImage(foto, (i % 4) * w, i > 3 ? w : 0, w, w, -CC.ox * s, -CC.oy * s, CC.w * s, CC.h * s); } else catCell(g, cat.id, n, dir);
   g.restore();
 }
 /** Laufende Katze. phase: 2π je Schrittfolge. dir: Richtung wie bei dirOf */
@@ -111,7 +111,7 @@ const thumbs = new Map();
 /** Kleines Einzelbild für Karten, damit die Sammlung wenig Speicher braucht */
 export async function catThumb(id, shape = '') {
   const key = id + shape; if (thumbs.has(key)) return thumbs.get(key);
-  const r = await fetch(`assets/katzen/gross/${id}.png`), b = await createImageBitmap(await r.blob()), c = document.createElement('canvas'), w = b.width / 3;
+  const r = await fetch(`assets/katzen/gross/${id}.png`), b = await createImageBitmap(await r.blob()), c = document.createElement('canvas'), w = b.width / 4;
   c.width = c.height = 256; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; // Ausschnitt an die Katze anpassen, kleine Typen bleiben trotzdem sichtbar kleiner
   g.drawImage(b, 0, 0, w, w, 0, 0, 64, 64); const a = g.getImageData(0, 0, 64, 64).data; let x0 = 64, x1 = 0, y0 = 64, y1 = 0; for (let i = 0; i < 4096; i++) if (a[i * 4 + 3] > 60) { const x = i % 64, y = i >> 6; x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
   const q = Math.max(x1 - x0, y1 - y0, 40) * 1.08, u = w / 64; g.clearRect(0, 0, 256, 256); g.drawImage(b, ((x0 + x1 - q) / 2) * u, (y1 - q * 0.97) * u, q * u, q * u, 0, 0, 256, 256); b.close();

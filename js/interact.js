@@ -29,7 +29,7 @@ export const SEASON = { alltag: ['karton'], fruehling: ['falter'], sommer: ['bla
 /** cat: Veli aus CATS. Wer eine eigene Fähigkeit hat, zeigt sie zuerst, danach kommen gelernte Glanz-Tricks (glanz) */
 export const actionsFor = (theme, buddy, cat, glanz = []) => [...(STAR_ACTS[cat?.id] ? ['extra'] : []), ...glanz, ...Object.keys(ACTIONS).filter((k) => ['streicheln', 'leckerli', 'feder'].includes(k) || (buddy && ACTIONS[k].buddy)), ...SEASON[theme]];
 // Tricks der Begleiterkatze, freigeschaltet mit Herzen. Der letzte ist die Lieblingsbewegung ihres Typs.
-const SPECIAL = { klassik: 'Katzenwäsche', chonk: 'Rolle', longboi: 'Riesenstreck', floof: 'Schweifwedeln', smol: 'Hüpfer', zoomie: 'Powackler' };
+const SPECIAL = { klassik: 'Katzenwäsche', chonk: 'Rolle', longboi: 'Riesenstreck', floof: 'Schweifwedeln', smol: 'Hüpfer', zoomie: 'Powackler', eule: 'Kopfkreisel' };
 export const tricksFor = (cat) => [{ name: 'Pfötchen', need: 0, len: 2 }, { name: 'Tänzchen', need: 1, len: 2.6 }, { name: 'Reifensprung', need: 2, len: 2.2 }, { name: SPECIAL[cat.type], need: 3, len: 3 }];
 
 const ease = (k) => k * k * (3 - 2 * k), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), arc = (k, h) => Math.sin(clamp(k) * Math.PI) * h;
@@ -98,7 +98,7 @@ const SCENES = {
     const c = s.cat, h = w.hero; s.goal ??= w.hiddenSpot(c); const dx = s.goal[0] - c.x, dy = s.goal[1] - c.y, d = Math.hypot(dx, dy), far = Math.hypot(h.x - c.x, h.y - c.y);
     if (s.dig === undefined && d < 10) s.dig = 0;
     if (s.dig !== undefined) { if (far > 130) { s.look = { pose: 'side', dir: h.x < c.x ? -1 : 1 }; return; } s.dig += dt; s.look = s.dig < 1.7 ? { pose: s.dig % 0.36 < 0.18 ? 'swipe' : 'swipe2', dir: 1 } : { mood: 'happy' }; if (s.dig < 1.7) s.every(0.22, () => s.puff(w.th.snow ? '#ffffff' : '#a9794f', -6, 26)); s.once('fund', 0, () => {}); if (s.dig > 1.7 && !s.found) { s.found = 10 + Math.floor(Math.random() * 4) * 5; s.sound('coin'); s.label(`+${s.found} Pawli`); s.heart(3); } if (s.dig > 2.8) s.t = s.len; return; }
-    if (far > 170) { s.look = { pose: 'side', dir: h.x < c.x ? -1 : 1 }; if (s.t - (s.called ?? -9) > 2.5) { s.called = s.t; s.label('Miau!'); s.sound('meow'); } return; }
+    if (far > 170) { s.look = { pose: 'side', dir: h.x < c.x ? -1 : 1 }; if (s.t - (s.called ?? -9) > 2.5) { s.called = s.t; s.label(c.id === 'veluo' ? '¡Aquí!' : 'Miau!'); s.sound('meow'); } return; }
     const v = w.walk(c, dx / d, dy / d, 128, dt); s.stuck = v < 40 * dt ? (s.stuck ?? 0) + dt : 0; if (s.stuck > 0.6) { s.stuck = 0; s.goal = w.hiddenSpot(c); } s.look = { walk: true };
   }, over(s, g, t) { if (s.dig !== undefined || !s.goal) return; g.save(); g.translate(0, -78 + Math.sin(t * 5) * 3); prop(g, 'lupe', 0.55); g.restore(); } },
 };

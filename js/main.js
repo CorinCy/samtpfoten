@@ -1,5 +1,5 @@
 import { HELP, INTRO, loadNews } from './info.js';
-import { BANNERS, BOND_STEPS, CAT, CATS, FEATURED_SHARE, GLANZ, LADUNG, PITY, PRICE, RARITY, RATES, REFUND, SHOP, STARTER, THEMES, TYPES, activeBanners, currentTheme, daysLeft, festDays } from './data.js';
+import { ALL, BANNERS, BOND_STEPS, CAT, CATS, CO_VELI, FEATURED_SHARE, GLANZ, LADUNG, PITY, PRICE, RARITY, RATES, REFUND, SHOP, STARTER, THEMES, TYPES, activeBanners, currentTheme, daysLeft, festDays } from './data.js';
 import { pull } from './gacha.js';
 import { SCOUT, addBond, buy, buyGlanz, buyLadung, claimDaily, claimFest, dayKey, glanzDue, owns, hearts, load, parseCode, redeem, save, startScout, taught, teach, tendScout, unlockGlanz, wipe } from './save.js';
 import * as H from './sprites.js';
@@ -12,6 +12,8 @@ import { DAILY_TAPS, ITEMS, Resort, guestLimit, guests, tapReward, variety } fro
 import { background, play, purr, setMusic, setSound } from './sound.js';
 import { World } from './world.js';
 import { say } from './text.js';
+import { talk } from './dialog.js';
+import { QUESTS, ask as noteAnswer, begin, canAsk, current, finish, progress, ready } from './story.js';
 import { wishShow } from './wunsch.js';
 import { ACTIONS, STAR_ACTS, actName, actionsFor, glanzDemo, tricksFor } from './interact.js';
 import { studio } from './studio.js';
@@ -89,7 +91,7 @@ const hubMusic = () => background({ alltag: 'wiese', weihnachten: 'winter' }[the
 let petReward = {};
 const world = new World($('#world'), {
   state,
-  onStation: (id) => { play('tap'); if (id === 'haus') openResort(); else if (id === 'brunnen') go('wuenschen'); else if (id === 'laden') shop(); else if (id === 'brett') news(); else if (id === 'faehrte') scoutSheet(); else if (id === 'studio') openStudio(); else gameIntro(id); },
+  onStation: (id) => { if (world.hold) return; play('tap'); if (id === 'npc') npcTalk(); else if (id === 'haus') openResort(); else if (id === 'brunnen') go('wuenschen'); else if (id === 'laden') shop(); else if (id === 'brett') news(); else if (id === 'faehrte') scoutSheet(); else if (id === 'studio') openStudio(); else gameIntro(id); },
   onScout: () => { state.coins += SCOUT.coin; state.scout.sum += SCOUT.coin; persist(); },
   onPurr: purr,
   onCoin: () => { state.coins += 5; play('coin'); persist(); },
@@ -126,12 +128,12 @@ function catbar() {
   const b = $('#catbar'), c = world.selected; b.hidden = !c || !!world.scene || page !== 'wiese'; if (b.hidden) return;
   const cat = CAT[c.id], buddy = c === world.buddy, h = hearts(state.cats[c.id].bond), wait = 60000 - (Date.now() - searched), next = tricksFor(cat).find((t) => t.need > h);
   b.innerHTML = `<div><b>${cat.name}</b><span class="mini" aria-label="Freundschaft ${h} von 5">${[0, 1, 2, 3, 4].map((i) => heartSvg(i < h)).join('')}</span>${buddy ? '' : '<button class="link" data-take>Mitnehmen</button>'}<button class="x" data-x aria-label="Schließen">×</button></div>
-    <div class="acts">${actionsFor(theme(), buddy, cat, taught(state, c.id)).map((k) => `<button data-act="${k}" ${k === 'suchen' && wait > 0 ? 'disabled' : ''} class="${buddy && world.wish === k ? 'want' : ''}${k === 'extra' ? ' star' : ''}${ACTIONS[k].glanz ? ' glanz' : ''}"><img src="assets/welt/${(k === 'extra' ? STAR_ACTS[c.id] : ACTIONS[k]).icon}.png" alt="">${k === 'huckepack' && world.riding ? 'Absetzen' : actName(k, c.id)}</button>`).join('')}</div>
+    <div class="acts">${canAsk(state, c.id) ? '<button class="talk" data-talk><img src="assets/welt/reden.png" alt="">Reden</button>' : ''}${actionsFor(theme(), buddy, cat, taught(state, c.id)).map((k) => `<button data-act="${k}" ${k === 'suchen' && wait > 0 ? 'disabled' : ''} class="${buddy && world.wish === k ? 'want' : ''}${k === 'extra' ? ' star' : ''}${ACTIONS[k].glanz ? ' glanz' : ''}"><img src="assets/welt/${(k === 'extra' ? STAR_ACTS[c.id] : ACTIONS[k]).icon}.png" alt="">${k === 'huckepack' && world.riding ? 'Absetzen' : actName(k, c.id)}</button>`).join('')}</div>
     ${buddy && next ? `<p>Neuer Trick mit ${next.need} ${next.need === 1 ? 'Herz' : 'Herzen'}: ${next.name}</p>` : ''}`; world.panel = b.offsetHeight;
 }
 $('#catbar').onclick = (e) => {
   const b = e.target.closest('button'), c = world.selected; if (!b || !c) return; play('tap');
-  if ('x' in b.dataset) world.select(null); else if ('take' in b.dataset) { state.companion = c.id; persist(); world.select(null); world.cats = [c, ...world.cats.filter((q) => q !== c)]; world.riding = false; world.wish = null; world.syncCats(); buddyFace(); toast(`${CAT[c.id].name} kommt mit!`); } else if (b.dataset.act) {
+  if ('x' in b.dataset) world.select(null); else if ('take' in b.dataset) { state.companion = c.id; persist(); world.select(null); world.cats = [c, ...world.cats.filter((q) => q !== c)]; world.riding = false; world.wish = null; world.syncCats(); buddyFace(); toast(`${CAT[c.id].name} kommt mit!`); } else if ('talk' in b.dataset) askCat(c.id); else if (b.dataset.act) {
     const k = b.dataset.act, list = tricksFor(CAT[c.id]).filter((t) => t.need <= hearts(state.cats[c.id].bond)); trickNo[c.id] = (trickNo[c.id] ?? -1) + (k === 'trick');
     world.act(k, c, k === 'trick' ? list[trickNo[c.id] % list.length] : null); catbar(); if (k === 'feder') toast('Führ die Feder mit dem Finger');
   }
@@ -147,7 +149,7 @@ setInterval(() => {
   shownStation = n?.id; b.hidden = !n; if (n) b.textContent = n.label;
 }, 120);
 $('#action').onclick = () => { if (world.scene) world.endScene(true); else if (world.bench) world.standUp(); else if (world.nearBench) world.sitDown(world.nearBench); else if (world.near) world.onStation(world.near.id); };
-const busy = () => ['#pull', '#game', '#editor', '#resort'].some((s) => !$(s).hidden);
+const busy = () => ['#talk', '#pull', '#game', '#editor', '#resort'].some((s) => !$(s).hidden);
 
 /* ---------- Navigation ---------- */
 const ICON = {
@@ -155,9 +157,9 @@ const ICON = {
   wuenschen: '<path d="M15 3L18.500 11L27 12L20.500 17.500L22.500 26L15 21.500L7.500 26L9.500 17.500L3 12L11.500 11Z"/>',
   katzen: '<path d="M4 14L5 4L12 9H18L25 4L26 14Q26 25 15 25Q4 25 4 14Z"/><path d="M10.500 15V16M19.500 15V16"/>',
   spiele: '<circle cx="15" cy="15" r="11"/><path d="M6 10Q16 12 21 24M10 5Q20 9 25 18M4.500 17Q10 18 13 26"/>',
-  geschichten: '<path d="M15 8Q10 4 3 5V24Q10 23 15 27Q20 23 27 24V5Q20 4 15 8V27"/>',
+  story: '<path d="M15 8Q10 4 3 5V24Q10 23 15 27Q20 23 27 24V5Q20 4 15 8V27"/>',
 };
-const PAGES = { wiese: 'Wiese', geschichten: 'Geschichten', wuenschen: 'Wünschen', katzen: 'Veli', spiele: 'Spiele' }; // Das Profil öffnet der Name oben links
+const PAGES = { wiese: 'Wiese', story: 'Story', wuenschen: 'Wünschen', katzen: 'Veli', spiele: 'Spiele' }; // Das Profil öffnet der Name oben links
 $('#nav').innerHTML = Object.entries(PAGES).map(([k, v]) => `<button data-p="${k}"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICON[k]}</svg>${v}</button>`).join('');
 $('#nav').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) { play('tap'); go(b.dataset.p); } };
 $('#who').onclick = () => { if (!state.hero) return; play('tap'); go(page === 'profil' ? 'wiese' : 'profil'); };
@@ -169,7 +171,7 @@ function go(p) {
   for (const b of $('#nav').children) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   p === 'profil' ? $('#who').setAttribute('aria-current', 'page') : $('#who').removeAttribute('aria-current'); $('#hud').classList.toggle('hub', p === 'wiese'); $('#toast').classList.toggle('low', p === 'wuenschen'); $('#toast').classList.toggle('slim', p === 'wiese'); $('#toast').classList.remove('on');
   const s = $('#screen'); s.className = 'screen'; s.innerHTML = ''; s.scrollTop = 0; s.hidden = p === 'wiese';
-  catbar(); if (p === 'wiese') { buddyFace(); world.syncCats(); H.trimCats(world.cats.map((c) => c.id)); world.start(); } else { world.stop(); ({ wuenschen: wishes, katzen: cats, spiele: games, profil: profile, geschichten: stories })[p](s); }
+  catbar(); if (p === 'wiese') { buddyFace(); questSync(); world.syncCats(); H.trimCats([...world.cats.map((c) => c.id), world.npc?.npc]); world.start(); } else { world.stop(); ({ wuenschen: wishes, katzen: cats, spiele: games, profil: profile, story: stories })[p](s); }
 }
 
 /* ---------- Banner ---------- */
@@ -251,7 +253,8 @@ function reveal(result, n) {
 }
 
 /* ---------- Sammlung ---------- */
-const card = (c, tag = '', el = 'button') => `<${el} class="card r${c.r}" data-cat="${c.id}"><canvas data-draw="${c.id}" aria-hidden="true"></canvas>${c.name}<small>${TYPES[c.type].name}</small>${stars(c.r)}${tag ? `<span class="tag">${tag}</span>` : ''}</${el}>`;
+const rank = (c) => (c.ko ? '<span class="ko">Ko-Veli</span>' : stars(c.r));
+const card = (c, tag = '', el = 'button') => `<${el} class="card r${c.r}" data-cat="${c.id}"><canvas data-draw="${c.id}" aria-hidden="true"></canvas>${c.name}<small>${TYPES[c.type].name}</small>${rank(c)}${tag ? `<span class="tag">${tag}</span>` : ''}</${el}>`;
 function fillCards(root) {
   const fill = async (c, id, shape) => { try { const q = await catThumb(id, shape); if (c.isConnected) { c.width = c.height = 256; c.getContext('2d').drawImage(q, 0, 0); } } catch { /* Bild fehlt: Karte bleibt ohne Porträt */ } };
   for (const c of root.querySelectorAll('[data-draw]')) fill(c, c.dataset.draw);
@@ -259,7 +262,7 @@ function fillCards(root) {
 }
 /** Auswahl mehrerer Veli, z. B. fürs Team oder als Gäste */
 function pickCats({ title, text, max, current, done, ok = 'Fertig', only = () => true }) {
-  const pick = [...current], own = CATS.filter((c) => state.cats[c.id] && only(c.id));
+  const pick = [...current], own = ALL.filter((c) => state.cats[c.id] && only(c.id));
   sheet(`<h2>${title}</h2><p>${text}</p><div class="grid picks">${own.map((c) => card(c)).join('')}</div><button class="btn" data-ok></button>`, (s, close) => {
     const mark = () => { for (const b of s.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', pick.includes(b.dataset.cat)); const b = $('[data-ok]', s); b.textContent = max > 1 ? `${ok} (${pick.length}/${max})` : ok; b.disabled = !pick.length; };
     fillCards(s); mark(); const base = s.onclick;
@@ -269,16 +272,16 @@ function pickCats({ title, text, max, current, done, ok = 'Fertig', only = () =>
 function cats(s) {
   const have = Object.keys(state.cats).length, now = theme();
   const order = [...new Set([now, THEMES[now].season ?? now, 'alltag', ...Object.keys(THEMES)])];
-  s.innerHTML = `<div class="head"><h1>Deine Veli</h1><span>${have} von ${CATS.length}</span></div>` + order.map((th) => {
+  s.innerHTML = `<div class="head"><h1>Deine Veli</h1><span>${have} von ${ALL.length}</span></div>` + order.map((th) => {
     const list = CATS.filter((c) => c.theme === th);
     return `<div class="group"><span>${THEMES[th].name}</span><span>${list.filter((c) => state.cats[c.id]).length}/${list.length}</span></div><div class="grid">${list.map((c) => state.cats[c.id] ? card(c, state.companion === c.id ? 'Dabei' : '') : `<div class="card lock"><canvas data-shape="${c.id}" aria-hidden="true"></canvas>???${stars(c.r)}</div>`).join('')}</div>`;
-  }).join('');
+  }).join('') + `<div class="group"><span>Ko-Veli</span><span>${CO_VELI.filter((c) => state.cats[c.id]).length}/${CO_VELI.length}</span></div><div class="grid">${CO_VELI.map((c) => (state.cats[c.id] ? card(c, state.companion === c.id ? 'Dabei' : '') : `<div class="card lock"><canvas data-shape="${c.id}" aria-hidden="true"></canvas>???<small>${c.how}</small></div>`)).join('')}</div>`;
   fillCards(s);
   s.onclick = (e) => { const b = e.target.closest('button[data-cat]'); if (b) { play('tap'); detail(b.dataset.cat); } };
 }
 function detail(id) {
   const c = CAT[id], own = state.cats[id], h = hearts(own.bond), is = state.companion === id, next = BOND_STEPS[h];
-  sheet(`<canvas aria-hidden="true"></canvas><div class="meta"><h2>${c.name}</h2>${stars(c.r)}</div><p>${c.text}</p>
+  sheet(`<canvas aria-hidden="true"></canvas><div class="meta"><h2>${c.name}</h2>${rank(c)}</div><p>${c.text}</p>
     <div class="type"><b>${TYPES[c.type].name}</b><p>${TYPES[c.type].text}</p><p>${TYPES[c.type].perk}</p></div>${STAR_ACTS[id] ? `<div class="type star"><img src="assets/welt/${STAR_ACTS[id].icon}.png" alt=""><div><b>${STAR_ACTS[id].name}</b><p>${STAR_ACTS[id].text}</p></div></div>` : ''}
     ${state.glanz.own.length ? `<div class="type tricks"><b>Glanz-Tricks</b>${taught(state, id).map((k) => `<span><img src="assets/welt/${GLANZ[k].icon}.png" alt="">${GLANZ[k].name}</span>`).join('')}${taught(state, id).length < state.glanz.own.length ? '<button class="link" data-teach>Beibringen</button>' : ''}</div>` : ''}
     <div class="hearts" aria-label="Freundschaft ${h} von 5">${[0, 1, 2, 3, 4].map((i) => heartSvg(i < h)).join('')}<span>&nbsp;${next ? `Noch ${next - own.bond} bis zum nächsten Herz` : 'Beste Freunde'}</span></div>
@@ -343,7 +346,7 @@ function settle(id, game) {
     const r = game.result(), n = game.level, first = r.won && n > state.takt; if (first) state.takt = n; if (r.won) state.stars[n] = Math.max(state.stars[n] ?? 0, r.stars);
     return { title: r.won ? `Level ${n} geschafft!` : 'Die Störenfriede waren schneller', text: `${r.hits} von ${r.all} getroffen, ${r.perfect} davon perfekt. Längste Serie: ${r.best}.`, stars: r.stars, coins: r.won ? (first ? 100 : 20 + r.stars * 10) : Math.min(15, Math.floor(r.hits / 4)), love: r.hits > 5, next: r.won && n < LEVELS ? n + 1 : 0, cats: game.team.map((c) => c.id).filter((q) => state.cats[q]) };
   }
-  if (id === 'wahl') { const r = game.result(); if (r.won) state.best.wahl = (state.best.wahl ?? 0) + 1; return { title: r.won ? `${CAT[r.own].name} ist Katze der Herzen!` : `${CAT[r.champion].name} gewinnt die Wahl`, text: r.won ? 'Drei Siege in Folge, das ganze Dorf jubelt.' : r.rounds ? `${CAT[r.own].name} hat ${r.rounds === 1 ? 'eine Runde' : 'zwei Runden'} gewonnen.` : `${CAT[r.own].name} ist früh ausgeschieden, aber der Trostpreis schmeckt.`, coins: r.coins, love: true }; }
+  if (id === 'wahl') { const r = game.result(); if (r.won) state.best.wahl = (state.best.wahl ?? 0) + 1; return { title: r.won ? `${CAT[r.own].name} ist ${CAT[r.own].species === 'vogel' ? 'Eule' : 'Katze'} der Herzen!` : `${CAT[r.champion].name} gewinnt die Wahl`, text: r.won ? 'Drei Siege in Folge, das ganze Dorf jubelt.' : r.rounds ? `${CAT[r.own].name} hat ${r.rounds === 1 ? 'eine Runde' : 'zwei Runden'} gewonnen.` : `${CAT[r.own].name} ist früh ausgeschieden, aber der Trostpreis schmeckt.`, coins: r.coins, love: true }; }
   if (id === 'schnee') { const r = game.result(), foe = CAT[r.foe].name, me = CAT[state.companion].name; if (r.won) state.best.schnee = (state.best.schnee ?? 0) + 1; return { title: r.won ? `${me} gewinnt!` : r.draw ? 'Unentschieden' : `${foe} war schneller`, text: r.won ? `${r.lives === 3 ? 'Ohne einen einzigen Treffer! ' : ''}${foe} schüttelt sich den Schnee aus dem Fell.` : `${me} hat ${r.hits} von 3 Treffern geschafft. Achte darauf, ob ${foe} einen Ball in der Pfote hat oder nur Schneestaub aufwirbelt.`, coins: r.coins, love: true }; }
   const score = game.score, record = score > (state.best[id] ?? 0); if (record) state.best[id] = score;
   return { title: record ? 'Neuer Rekord!' : score ? 'Gut gespielt!' : 'Das üben wir noch', text: `${score} ${GAMES[id].unit}${record ? '' : `, dein Rekord ist ${state.best[id] ?? 0}`}`, coins: GAMES[id].coins(score), love: score > 0 };
@@ -590,9 +593,17 @@ function tend(back = false) {
   const text = q.done ? `${n} ist vom Fährten-Dienst zurück: ${num(q.sum)} Pawli!` : back && q.coins >= 10 ? `${n} hat inzwischen ${q.coins} Pawli gesammelt.` : q.heart ? `${n} hat dich noch lieber gewonnen!` : ''; if (text) setTimeout(() => toast(text), back ? 2700 : 0);
 }
 
-/* ---------- Geschichten (Vorschau) ---------- */
+/* ---------- Story: Hauptstory und Paraloge ---------- */
+let storyTab = null;
 function stories(s) {
-  s.innerHTML = `<div class="head"><h1>Geschichten</h1></div><div class="panel story"><canvas aria-hidden="true"></canvas><span class="soon">Bald</span><h2>Das erste Kapitel wird gerade geschrieben</h2><p data-text></p></div>
+  const open = current(state), tab = (storyTab ??= open ? 1 : 0);
+  s.innerHTML = `<div class="head"><h1>Story</h1></div><div class="tabs2">${['Hauptstory', 'Paraloge'].map((n, i) => `<button data-tab="${i}" aria-pressed="${i === tab}">${n}</button>`).join('')}</div><div data-body></div>`;
+  s.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; play('tap'); if (b.dataset.tab) { storyTab = +b.dataset.tab; go('story'); } else if ('meadow' in b.dataset) go('wiese'); else if (b.dataset.replay) replay(b.dataset.replay); };
+  (tab ? paralogs : mainStory)($('[data-body]', s));
+}
+/** Vorschau, bis das erste Kapitel fertig ist */
+function mainStory(s) {
+  s.innerHTML = `<div class="panel story"><canvas aria-hidden="true"></canvas><span class="soon">Bald</span><h2>Das erste Kapitel wird gerade geschrieben</h2><p data-text></p></div>
     ${[1, 2, 3].map((n) => `<div class="chapter"><b>Kapitel ${n}</b><span>???</span></div>`).join('')}`;
   $('[data-text]', s).textContent = say('Hier erlebst du bald Geschichten zum Mitlesen: über {name}, [den/die] Vahti dieses Wunschbrunnens, [seine/ihre] Veli und alle, die ihnen unterwegs begegnen.', state.hero);
   const bg = cached(theme(), 0.62), c = CAT[state.companion]; let shade = null;
@@ -604,6 +615,53 @@ function stories(s) {
     const b = new Path2D(); b.roundRect(12, Hh - 52, W - 24, 42, 14); blob(g, b, 'rgba(255,250,240,.96)', 2); for (let i = 0; i < 3; i++) dot(g, W / 2 - 16 + i * 16, Hh - 31 - Math.max(0, Math.sin(t * 3.4 - i * 0.7)) * 5, 4.2, 4.2, '#75606a');
   });
 }
+function paralogs(s) {
+  s.innerHTML = Object.entries(QUESTS).map(([id, q]) => {
+    const p = progress(state, id), on = ready(state, id), label = p.step === 3 ? 'Abgeschlossen' : p.step ? 'Läuft' : on ? 'Neu' : 'Noch verschlossen';
+    const steps = q.steps.map((t, i) => (i > p.step ? '' : `<li class="${i < p.step ? 'ok' : 'now'}"><span>${t}${i === 1 ? `<small>${p.asked.length} von ${q.talks}${p.asked.length ? `: ${p.asked.map((c) => CAT[c].name).join(', ')}` : ''}</small>` : ''}</span></li>`)).join('');
+    return `<div class="panel paralog"><canvas data-q="${id}" aria-hidden="true"></canvas><span class="state${p.step === 3 ? ' done' : ''}">${label}</span><h2>${q.title}</h2><p>${p.step === 3 ? q.done : on ? q.teaser : q.locked}</p>${on ? `<ol>${steps}</ol>` : ''}${p.step === 3 ? `<button class="btn alt" data-replay="${id}">Noch mal lesen</button>` : on ? '<button class="btn" data-meadow>Zur Wiese</button>' : ''}</div>`;
+  }).join('');
+  for (const cv of s.querySelectorAll('canvas')) { const q = QUESTS[cv.dataset.q], p = progress(state, cv.dataset.q), bg = cached(theme(), 0.62), v = CAT[q.npc.id], a = CAT[q.guide];
+    live(cv, 360, (g, W, Hh, t) => { bg(g, W, Hh); const f = Hh - 20; shadow(g, 122, f, 34); place(g, 122, f, 0.95, () => drawCat(g, a, { t, idle: true })); shadow(g, 240, f, 34); place(g, 240, f, 1.05, () => (p.step ? drawCat(g, v, { t: t + 3, idle: true }) : shape(g, v, t))); }); }
+}
+/** Schattenriss eines Veli, das man noch nicht kennt */
+let riss;
+function shape(g, c, t) { const k = 3, q = (riss ??= Object.assign(document.createElement('canvas'), { width: 200 * k, height: 160 * k })), o = q.getContext('2d'); o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, q.width, q.height); o.setTransform(k, 0, 0, k, 100 * k, 140 * k); drawCat(o, c, { t }); o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-in'; o.fillStyle = '#2d2340'; o.fillRect(0, 0, q.width, q.height); g.drawImage(q, -100, -140, 200, 160); }
+
+/** Wer steht auf der Wiese, wer hat etwas zu sagen? Nach jedem Schritt eines Paralogs aufrufen */
+function questSync() {
+  const id = current(state), q = QUESTS[id], p = id && progress(state, id); world.guest = p?.step ? q.guide : null;
+  world.setNpc(id ? { ...q.npc, name: p.step ? CAT[q.npc.id].name : '???', mark: p.step === 1 ? '' : '!' } : null, id ? Object.keys(state.cats).filter((c) => canAsk(state, c)) : []);
+  const b = $('#nav [data-p=story]'); b.classList.toggle('dot', !!id && p.step !== 1); b.setAttribute('aria-label', id && p.step !== 1 ? 'Story, es gibt etwas Neues' : 'Story');
+}
+/** Zeilen aus js/story.js für die Anzeige vorbereiten. veli: angesprochenes Veli, asked: befragte Veli */
+function converse(q, lines, { veli = q.npc.id, asked = [], done }) {
+  const fill = { veli: CAT[veli].name, v1: CAT[asked[0]]?.name, v2: CAT[asked[1]]?.name, v3: CAT[asked[2]]?.name, rest: { 1: 'eins', 2: 'zwei', 3: 'alle drei' }[q.talks - asked.length] }, wer = { '?': q.npc.id, veli };
+  world.hold = true; world.select(null); $('#toast').classList.remove('on'); $('#action').hidden = true; $('#buddy').hidden = true;
+  talk($('#talk'), lines.map(([who, mood, text]) => ({ who: wer[who] ?? who, mood, text: text.replace(/\{(veli|v[123]|rest)\}/g, (_, k) => fill[k] ?? ''), name: who === '?' ? '???' : undefined })), { left: q.guide, right: veli, live, play, calm, say: (t) => say(t, state.hero), done: () => { world.hold = false; done?.(); } });
+}
+/** Hauptperson auf der Wiese ansprechen */
+function npcTalk() {
+  const id = current(state), q = QUESTS[id]; if (!id) return; const p = progress(state, id);
+  if (p.step === 0) converse(q, q.start, { done: () => { begin(state, id); persist(); questSync(); world.syncCats(); toast(q.steps[1]); } });
+  else if (p.step === 1) converse(q, q.warten[p.asked.length % q.warten.length], { asked: p.asked });
+  else converse(q, q.ende, { asked: p.asked, done: () => { finish(state, id); persist(); const { x, y } = world.npc; questSync(); world.syncCats(); const c = world.cats.find((k) => k.id === q.join); if (c) Object.assign(c, { x, y, goal: null, spot: null, wait: 4, rest: '' }); joined(q); } });
+}
+/** Ein Veli zur laufenden Aufgabe befragen */
+function askCat(cat) {
+  const id = current(state), q = QUESTS[id]; if (!canAsk(state, cat)) return; const n = progress(state, id).asked.length;
+  converse(q, q.fragen[n % q.fragen.length], { veli: cat, done: () => { noteAnswer(state, cat); persist(); questSync(); const k = progress(state, id).asked.length; play('hit'); toast(k < q.talks ? `${k} von ${q.talks} Veli befragt` : q.steps[2]); } });
+}
+/** Ein Ko-Veli schließt sich an */
+function joined(q) {
+  const c = CAT[q.join]; play('reveal5');
+  sheet(`<canvas aria-hidden="true"></canvas><div class="meta"><h2>${c.name} ist jetzt bei dir!</h2><span class="ko">Ko-Veli</span></div><p>${c.text}</p><p>Ko-Veli kommen nicht durch den Wunschbrunnen, sonst sind sie Veli wie alle anderen: Du kannst ${c.name} mitnehmen, verwöhnen und ins Spiel schicken.</p><p><b>Paralog „${q.title}“ abgeschlossen</b></p><div class="row"><button class="btn alt" data-close>Schön!</button><button class="btn" data-take>Mitnehmen</button></div>`, (s, close) => {
+    const bg = cached(theme(), 0.7); live($('canvas', s), 360, (g, W, Hh, t) => { bg(g, W, Hh); const hop = Math.abs(Math.sin(Math.min(t, 1.8) * 5.2)) * 14; shadow(g, W / 2, Hh - 24, 46); place(g, W / 2, Hh - 24 - hop, 1.35, () => drawCat(g, c, { t, mood: t < 3 ? 'happy' : '', idle: t > 3 })); });
+    $('[data-take]', s).onclick = (e) => { e.stopPropagation(); state.companion = c.id; persist(); close(); go('wiese'); play('froh', c.id); toast(`${c.name} kommt mit!`); };
+  });
+}
+/** Abgeschlossenen Paralog noch einmal am Stück lesen */
+function replay(id) { const q = QUESTS[id], a = progress(state, id).asked; const run = (l, next) => converse(q, l[0], { veli: l[1], asked: a, done: next }); run([q.start], () => run([q.fragen[0], a[0]], () => run([q.fragen[1], a[1]], () => run([q.fragen[2], a[2]], () => run([q.ende]))))); }
 
 /* ---------- Tagesgeschenk ---------- */
 function daily() {

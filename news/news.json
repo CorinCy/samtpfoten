@@ -1,5 +1,18 @@
 [
  {
+  "id": "2026-12-26-veluo",
+  "ab": "2026-12-26",
+  "art": "Neu",
+  "titel": "Wer sitzt da am Pfotenresort?",
+  "kurz": "Der erste Paralog beginnt: „Geflügelte Worte“.",
+  "bild": "news/bilder/veluo.png",
+  "text": [
+   "Neben dem Pfotenresort wartet eine grüne Eule, und Geduld ist nicht ihre Stärke. Sprich sie an, sobald vier Veli bei dir leben, und finde heraus, was sie möchte.",
+   "Unter „Story“ findest du ab jetzt die Hauptstory und die Paraloge. Dort siehst du auch, wie weit du schon bist.",
+   "Außerdem gibt es eine neue Art von Veli: Ko-Veli kommen nicht durch den Wunschbrunnen, sondern schließen sich dir auf anderen Wegen an."
+  ]
+ },
+ {
   "id": "2026-12-25-glanz",
   "ab": "2026-12-25",
   "art": "Neu",

@@ -41,6 +41,7 @@ export const TYPES = {
   floof: { name: 'Floof', amp: 4.6, pace: 0.88, w: 38, text: 'Neunzig Prozent Fell, zehn Prozent Katze. Wedelt majestätisch mit dem Schweif.', perk: 'Streichelzeit: schnurrt deutlich schneller.' },
   smol: { name: 'Smol Bean', amp: 4.4, pace: 1.12, w: 22, text: 'Klein, flink und für jedes Wollknäuel zu haben. Hüpft mehr, als sie läuft.', perk: 'Streichelzeit: warnt länger, bevor sie genug hat.' },
   zoomie: { name: 'Zoomie', amp: 8.6, pace: 1.3, w: 28, text: 'Lange Beine, große Ohren, kein Bremspedal. Wackelt kurz mit dem Po, dann ist sie weg.', perk: 'Wollknäuel-Lauf: springt in der Luft ein drittes Mal.' },
+  eule: { name: 'Eule', amp: 3.8, pace: 0.9, w: 30, text: 'Ein Vogel unter Katzen. Watschelt zu Fuß, plustert sich gern auf und dreht den Kopf einmal ganz nach hinten.', perk: 'Wollknäuel-Lauf: gleitet nach jedem Sprung langsam zu Boden.' },
 };
 
 const cat = (id, name, type, theme, r, coat, c, eye, acc, text) => ({ id, name, type, theme, r, coat, c, eye, acc, text });
@@ -82,7 +83,13 @@ export const CATS = [
   cat('mina', 'Hexe Mina', 'zoomie', 'halloween', 4, 'plain', ['#4c4360', '#393149'], '#b7e34a', ['witchhat', 'bow:#8b4fc0'], 'Im Kessel ist Suppe. Sagt sie.'),
   cat('miauzula', 'Graf Miauzula', 'longboi', 'halloween', 5, 'tuxedo', ['#443a55', '#f3ecf7'], '#f0414f', ['batwings', 'cape:#9c1f36', 'fangs', 'tophat'], 'Schläft den ganzen Tag. Wie alle Katzen, nur mit Stil.'),
 ];
-export const CAT = Object.fromEntries(CATS.map((c) => [c.id, c]));
+// Ko-Veli: ganz normale Veli, die aber nie aus dem Wunschbrunnen kommen. how: so schließen sie sich an, quest: Eintrag in QUESTS (js/story.js)
+// species 'vogel': Bilder aus tools/art/bird.js, c: [Gefieder, dunkle Federn, Bauch, Schnabel, Halstuch]
+export const CO_VELI = [
+  { id: 'veluo', name: 'Veluo', type: 'eule', species: 'vogel', theme: 'alltag', r: 4, ko: true, quest: 'worte', how: 'Paralog „Geflügelte Worte“', c: ['#3f9b62', '#23664d', '#fbf0cf', '#f7bd2e', '#c8503c'], eye: '#ffb52e', acc: [], text: 'Reist durchs Land und bringt den Veli Sprachen bei. Geduld lernt er selbst noch.' },
+];
+export const ALL = [...CATS, ...CO_VELI];
+export const CAT = Object.fromEntries(ALL.map((c) => [c.id, c]));
 export const STARTER = 'mimi';
 
 const inRange = (d, { from, to }) => {
