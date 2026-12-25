@@ -1,0 +1,40 @@
+name: Neue Nachricht fürs Infobrett
+description: Erscheint nach dem Absenden automatisch im Spiel.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Der **Titel** ganz oben ist auch der Titel im Spiel. Nach dem Absenden dauert es ein paar Minuten, dann lädt die App die Nachricht wie ein kleines Update.
+        Bearbeiten ändert die Nachricht, **Close issue** nimmt sie vom Brett. Dieses Repo ist öffentlich, also kann jeder den Eintrag schon vor dem Datum lesen.
+  - type: textarea
+    id: kurz
+    attributes:
+      label: Kurztext
+      description: Ein bis zwei Sätze für die Übersicht.
+    validations:
+      required: true
+  - type: dropdown
+    id: art
+    attributes:
+      label: Art
+      options: [Neu, Geschenk, Veranstaltung, Geschichte, Hinweis]
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: ab
+    attributes:
+      label: Erscheint ab
+      description: Zum Beispiel 31.12.2026. Leer bedeutet sofort.
+  - type: textarea
+    id: text
+    attributes:
+      label: Text
+      description: Jede neue Zeile wird ein Absatz. Bilder erscheinen an der Stelle, an der du sie einfügst. „{name}“ wird zum Namen der Figur, „[er/sie]“ richtet sich nach ihr.
+    validations:
+      required: true
+  - type: textarea
+    id: bild
+    attributes:
+      label: Titelbild
+      description: Ein Bild, am besten doppelt so breit wie hoch. Hineinziehen oder am Handy über das Bildsymbol einfügen. Darf leer bleiben.

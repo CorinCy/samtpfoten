@@ -11,7 +11,9 @@ import { LEVELS, bossLevel } from './games/takt.js';
 import { DAILY_TAPS, ITEMS, Resort, guestLimit, guests, tapReward, variety } from './resort.js';
 import { background, play, purr, setMusic, setSound } from './sound.js';
 import { World } from './world.js';
-import { ACTIONS, actionsFor, tricksFor } from './interact.js';
+import { say } from './text.js';
+import { wishShow } from './wunsch.js';
+import { ACTIONS, STAR_ACTS, actName, actionsFor, tricksFor } from './interact.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const PAWLI = '<img class="paw" src="assets/welt/pawli.png" alt="">';
@@ -103,7 +105,7 @@ const world = new World($('#world'), {
   onScene: (kind, id, s, finished = true) => { finished ? sceneDone(kind, id, s) : s.kind === 'feder' && s.count && sceneDone(kind, id, s); catbar(); },
 });
 
-/* ---------- Interaktionen mit Katzen ---------- */
+/* ---------- Interaktionen mit Veli ---------- */
 const lastAct = {}, trickNo = {}; let searched = 0;
 /** Belohnung nach einer Interaktion: Freundschaft höchstens alle 20 Sekunden je Katze und Art, Wünsche bringen mehr */
 function sceneDone(kind, id, s) {
@@ -122,7 +124,7 @@ function catbar() {
   const b = $('#catbar'), c = world.selected; b.hidden = !c || !!world.scene || page !== 'wiese'; if (b.hidden) return;
   const cat = CAT[c.id], buddy = c === world.buddy, h = hearts(state.cats[c.id].bond), wait = 60000 - (Date.now() - searched), next = tricksFor(cat).find((t) => t.need > h);
   b.innerHTML = `<div><b>${cat.name}</b><span class="mini" aria-label="Freundschaft ${h} von 5">${[0, 1, 2, 3, 4].map((i) => heartSvg(i < h)).join('')}</span>${buddy ? '' : '<button class="link" data-take>Mitnehmen</button>'}<button class="x" data-x aria-label="Schließen">×</button></div>
-    <div class="acts">${actionsFor(theme(), buddy).map((k) => `<button data-act="${k}" ${k === 'suchen' && wait > 0 ? 'disabled' : ''} class="${buddy && world.wish === k ? 'want' : ''}"><img src="assets/welt/${ACTIONS[k].icon}.png" alt="">${k === 'huckepack' && world.riding ? 'Absetzen' : ACTIONS[k].name}</button>`).join('')}</div>
+    <div class="acts">${actionsFor(theme(), buddy, cat).map((k) => `<button data-act="${k}" ${k === 'suchen' && wait > 0 ? 'disabled' : ''} class="${buddy && world.wish === k ? 'want' : ''}${k === 'extra' ? ' star' : ''}"><img src="assets/welt/${(k === 'extra' ? STAR_ACTS[c.id] : ACTIONS[k]).icon}.png" alt="">${k === 'huckepack' && world.riding ? 'Absetzen' : actName(k, c.id)}</button>`).join('')}</div>
     ${buddy && next ? `<p>Neuer Trick mit ${next.need} ${next.need === 1 ? 'Herz' : 'Herzen'}: ${next.name}</p>` : ''}`; world.panel = b.offsetHeight;
 }
 $('#catbar').onclick = (e) => {
@@ -152,7 +154,7 @@ const ICON = {
   spiele: '<circle cx="15" cy="15" r="11"/><path d="M6 10Q16 12 21 24M10 5Q20 9 25 18M4.500 17Q10 18 13 26"/>',
   geschichten: '<path d="M15 8Q10 4 3 5V24Q10 23 15 27Q20 23 27 24V5Q20 4 15 8V27"/>',
 };
-const PAGES = { wiese: 'Wiese', geschichten: 'Geschichten', wuenschen: 'Wünschen', katzen: 'Katzen', spiele: 'Spiele' }; // Das Profil öffnet der Name oben links
+const PAGES = { wiese: 'Wiese', geschichten: 'Geschichten', wuenschen: 'Wünschen', katzen: 'Veli', spiele: 'Spiele' }; // Das Profil öffnet der Name oben links
 $('#nav').innerHTML = Object.entries(PAGES).map(([k, v]) => `<button data-p="${k}"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICON[k]}</svg>${v}</button>`).join('');
 $('#nav').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) { play('tap'); go(b.dataset.p); } };
 $('#who').onclick = () => { if (!state.hero) return; play('tap'); go(page === 'profil' ? 'wiese' : 'profil'); };
@@ -181,7 +183,7 @@ function wishes(s) {
     <div class="bannertext">
       <div><h1>${BANNERS[banner].title}</h1><p>${BANNERS[banner].text}</p></div>
       <div class="meta"><span><b>${star.name}</b> ${stars(5)}</span><span>${when}</span></div>
-      ${state.tickets ? `<button class="btn ticket" data-ticket><img src="assets/welt/ticket.png" alt=""><span>Pfotenticket einlösen<small>Such dir eine Katze mit 5 Sternen aus${state.tickets > 1 ? `, du hast ${state.tickets}` : ''}</small></span></button>` : ''}
+      ${state.tickets ? `<button class="btn ticket" data-ticket><img src="assets/welt/ticket.png" alt=""><span>Pfotenticket einlösen<small>Such dir ein Veli mit 5 Sternen aus${state.tickets > 1 ? `, du hast ${state.tickets}` : ''}</small></span></button>` : ''}
       <div class="row"><button class="btn alt" data-n="1">1 Wunsch<small>${PAWLI}${PRICE.one}</small></button><button class="btn" data-n="10">10 Wünsche<small>${PAWLI}${PRICE.ten}</small></button></div>
       <div class="meta"><span>5 Sterne spätestens in ${left} ${left === 1 ? 'Wunsch' : 'Wünschen'}</span><button class="link" data-odds>Chancen</button></div>
     </div>`;
@@ -199,7 +201,7 @@ function wishes(s) {
     if (b.dataset.b) { banner = b.dataset.b; play('tap'); go('wuenschen'); } else if (b.dataset.n) wish(+b.dataset.n); else if ('odds' in b.dataset) odds(); else if ('ticket' in b.dataset) { play('tap'); ticket(); }
   };
 }
-/** Pfotenticket: eine Katze mit 5 Sternen frei wählen */
+/** Pfotenticket: ein Veli mit 5 Sternen frei wählen */
 function ticket() {
   const list = CATS.filter((c) => c.r === 5).sort((a, b) => (b.theme === banner) - (a.theme === banner) || !!state.cats[a.id] - !!state.cats[b.id]); let sel = null;
   sheet(`<h2>Wen wünschst du dir?</h2><p>Das Ticket verfällt nicht, du kannst dir Zeit lassen.</p><div class="grid picks">${list.map((c) => card(c, state.cats[c.id] ? 'Schon da' : '')).join('')}</div><p data-text></p><div class="row"><button class="btn alt" data-close>Später</button><button class="btn" data-ok disabled>Auswählen</button></div>`, (s, close) => {
@@ -216,8 +218,8 @@ function odds() {
   const share = banner === 'alltag' ? 1 : FEATURED_SHARE;
   sheet(`<h2>Chancen bei ${BANNERS[banner].title}</h2>
     <table><tr><th>Seltenheit</th><th>pro Wunsch</th></tr>${[5, 4, 3].map((r) => `<tr><td>${stars(r)} ${RARITY[r]}</td><td>${p(RATES[r])}</td></tr>`).join('')}</table>
-    <table><tr><th>Banner-Katzen</th><th>pro Wunsch</th></tr>${own.map((c) => `<tr><td>${c.name} ${stars(c.r)}</td><td>${p((RATES[c.r] * share) / n(c.r))}</td></tr>`).join('')}</table>
-    <p>${banner === 'alltag' ? '' : `In ${p(1 - FEATURED_SHARE)} der Fälle kommt eine gleich seltene Katze aus Samtpfoten. `}Bei 10 Wünschen ist mindestens eine Katze mit 4 Sternen dabei. Nach ${PITY - 1} Wünschen ohne 5 Sterne ist die nächste garantiert. Doppelte Katzen bringen ${REFUND[3]}, ${REFUND[4]} oder ${REFUND[5]} Pawli zurück und stärken die Freundschaft.</p>
+    <table><tr><th>Banner-Veli</th><th>pro Wunsch</th></tr>${own.map((c) => `<tr><td>${c.name} ${stars(c.r)}</td><td>${p((RATES[c.r] * share) / n(c.r))}</td></tr>`).join('')}</table>
+    <p>${banner === 'alltag' ? '' : `In ${p(1 - FEATURED_SHARE)} der Fälle kommt ein gleich seltenes Veli aus Samtpfoten. `}Bei 10 Wünschen ist mindestens ein Veli mit 4 Sternen dabei. Nach ${PITY - 1} Wünschen ohne 5 Sterne ist das nächste garantiert. Doppelte Veli bringen ${REFUND[3]}, ${REFUND[4]} oder ${REFUND[5]} Pawli zurück und stärken die Freundschaft.</p>
     <button class="btn" data-close>Alles klar</button>`);
 }
 function wish(n) {
@@ -230,50 +232,19 @@ function wish(n) {
   persist(); reveal(result, n);
 }
 
-const GLOW = { 3: ['#8fc0e6', '#2f5688'], 4: ['#c3a0ee', '#573a8c'], 5: ['#ffdf86', '#b56a1c'] };
+/** Wunsch in Szene setzen (js/wunsch.js), danach die Übersicht zeigen. n: Anzahl der Wünsche, 0 beim Pfotenticket */
 function reveal(result, n) {
-  const s = $('#pull'), best = Math.max(...result.map((r) => CAT[r.id].r));
-  s.hidden = false;
-  s.innerHTML = '<canvas aria-hidden="true"></canvas><div class="stagehud"><i></i><button class="btn alt">Überspringen</button></div><div class="caption" aria-live="polite">Tippe den Pawli an</div>'; H.load(result.map((r) => `katzen/gross/${r.id}`));
-  const cv = $('canvas', s), cap = $('.caption', s);
-  let i = -1, since = 0, open = 0, sparks = [];
-  const next = () => {
-    if (i < 0 && !open) { open = 0.001; cap.textContent = ''; play('jump'); return; }
-    if (i < 0 || since < 0.25) return;
-    i + 1 < result.length ? show(i + 1) : summary();
-  };
-  const show = (k) => {
-    i = k; since = 0; const { id, isNew, refund } = result[k], c = CAT[id]; play(`reveal${c.r}`);
-    cap.innerHTML = `${stars(c.r)}<h1>${c.name}</h1>${TYPES[c.type].name} · ${isNew ? 'Neu in deiner Sammlung!' : `Schon bei dir. +${refund} Pawli`}`;
-    sparks = calm ? [] : Array.from({ length: c.r * 9 }, () => { const a = Math.random() * 6.3, v = 90 + Math.random() * 230; return { x: Math.cos(a) * v, y: Math.sin(a) * v, r: 4 + Math.random() * 8 }; });
-  };
-  const summary = () => {
-    const news = result.filter((r) => r.isNew).length, back = result.reduce((a, r) => a + r.refund, 0), again = n && state.coins >= (n === 10 ? PRICE.ten : PRICE.one);
-    s.innerHTML = `<div class="summary"><h1>${news ? `${news} neue ${news === 1 ? 'Katze' : 'Katzen'}!` : 'Lauter alte Bekannte'}</h1>
+  const s = $('#pull'); s.hidden = false; wishShow(s, result, { live, calm, done: summary });
+  function summary() {
+    const fresh = result.filter((r) => r.isNew).length, back = result.reduce((a, r) => a + r.refund, 0), again = n && state.coins >= (n === 10 ? PRICE.ten : PRICE.one);
+    s.innerHTML = `<div class="summary"><h1>${fresh ? `${fresh} ${fresh === 1 ? 'neues' : 'neue'} Veli!` : 'Lauter alte Bekannte'}</h1>
       <div class="grid many" ${n < 2 ? 'style="grid-template-columns:minmax(0,180px);justify-content:center"' : ''}>${result.map((r) => card(CAT[r.id], r.isNew ? 'Neu' : '', 'div')).join('')}</div>
-      ${back ? `<p>${back} Pawli für doppelte Katzen zurück</p>` : ''}
+      ${back ? `<p>${back} Pawli für doppelte Veli zurück</p>` : ''}
       <div class="row"><button class="btn alt" data-x>Fertig</button>${n ? `<button class="btn" data-again ${again ? '' : 'disabled'}>Noch mal<small>${PAWLI}${n === 10 ? PRICE.ten : PRICE.one}</small></button>` : ''}</div></div>`;
     fillCards(s);
     $('[data-x]', s).onclick = () => { s.hidden = true; s.innerHTML = ''; go('wuenschen'); };
     if (n) $('[data-again]', s).onclick = () => { s.innerHTML = ''; wish(n); };
-  };
-  cv.onclick = next; $('button', s).onclick = summary;
-  live(cv, 400, (g, W, Hh, t, dt) => {
-    const r = i < 0 ? (open ? best : 3) : CAT[result[i].id].r, [a, b] = GLOW[r], cx = W / 2, cy = Hh * 0.46, bg = g.createRadialGradient(cx, cy, 20, cx, cy, Hh * 0.7);
-    bg.addColorStop(0, a); bg.addColorStop(1, b); g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
-    place(g, cx, cy, 1, () => { g.rotate(t * 0.2); g.fillStyle = `rgba(255,255,255,${r === 5 ? 0.26 : 0.13})`; for (let k = 0; k < 14; k++) { g.rotate(Math.PI / 7); g.beginPath(); g.moveTo(0, 0); g.lineTo(-30, -Hh); g.lineTo(30, -Hh); g.fill(); } });
-    if (i < 0) {
-      if (open) open += dt; const k = open / (calm ? 0.2 : 1.1), sh = open ? Math.sin(t * 46) * 7 * k : 0;
-      place(g, cx + sh, cy + 20 + (open ? 0 : -Math.abs(Math.sin(t * 2.6)) * 24), 1 + k * 0.35, () => { g.rotate(Math.sin(t * 1.3) * 0.08); prop(g, 'pawli', 1.9); });
-      if (k >= 1) show(0);
-      return;
-    }
-    since += dt;
-    const p = calm ? 1 : Math.min(1, since / 0.35), s1 = 2.35 * (1 - (1 - p) ** 3 * 0.8) * (1 + Math.sin(p * Math.PI) * 0.12), fy = cy + 118;
-    shadow(g, cx, fy, 90 * p); place(g, cx, fy, s1, () => drawCat(g, CAT[result[i].id], { t, mood: since < 1 ? 'happy' : '' }));
-    for (const q of sparks) { const f = Math.min(1, since / 1.1), e = 1 - (1 - f) ** 3; if (f >= 1) continue; g.globalAlpha = 1 - f; blob(g, starPath(cx + q.x * e, cy + q.y * e + f * 40, q.r), '#fff6b8', 0); g.globalAlpha = 1; }
-    if (since < 0.16 && !calm) { g.fillStyle = `rgba(255,255,255,${0.8 - since * 5})`; g.fillRect(0, 0, W, Hh); }
-  });
+  }
 }
 
 /* ---------- Sammlung ---------- */
@@ -283,7 +254,7 @@ function fillCards(root) {
   for (const c of root.querySelectorAll('[data-draw]')) fill(c, c.dataset.draw);
   for (const c of root.querySelectorAll('[data-shape]')) fill(c, c.dataset.shape, '#4a3a4e');
 }
-/** Auswahl mehrerer Katzen, z. B. fürs Team oder als Gäste */
+/** Auswahl mehrerer Veli, z. B. fürs Team oder als Gäste */
 function pickCats({ title, text, max, current, done, ok = 'Fertig' }) {
   const pick = [...current], own = CATS.filter((c) => state.cats[c.id]);
   sheet(`<h2>${title}</h2><p>${text}</p><div class="grid picks">${own.map((c) => card(c)).join('')}</div><button class="btn" data-ok></button>`, (s, close) => {
@@ -295,7 +266,7 @@ function pickCats({ title, text, max, current, done, ok = 'Fertig' }) {
 function cats(s) {
   const have = Object.keys(state.cats).length, now = theme();
   const order = [...new Set([now, THEMES[now].season ?? now, 'alltag', ...Object.keys(THEMES)])];
-  s.innerHTML = `<div class="head"><h1>Deine Katzen</h1><span>${have} von ${CATS.length}</span></div>` + order.map((th) => {
+  s.innerHTML = `<div class="head"><h1>Deine Veli</h1><span>${have} von ${CATS.length}</span></div>` + order.map((th) => {
     const list = CATS.filter((c) => c.theme === th);
     return `<div class="group"><span>${THEMES[th].name}</span><span>${list.filter((c) => state.cats[c.id]).length}/${list.length}</span></div><div class="grid">${list.map((c) => state.cats[c.id] ? card(c, state.companion === c.id ? 'Dabei' : '') : `<div class="card lock"><canvas data-shape="${c.id}" aria-hidden="true"></canvas>???${stars(c.r)}</div>`).join('')}</div>`;
   }).join('');
@@ -305,7 +276,7 @@ function cats(s) {
 function detail(id) {
   const c = CAT[id], own = state.cats[id], h = hearts(own.bond), is = state.companion === id, next = BOND_STEPS[h];
   sheet(`<canvas aria-hidden="true"></canvas><div class="meta"><h2>${c.name}</h2>${stars(c.r)}</div><p>${c.text}</p>
-    <div class="type"><b>${TYPES[c.type].name}</b><p>${TYPES[c.type].text}</p><p>${TYPES[c.type].perk}</p></div>
+    <div class="type"><b>${TYPES[c.type].name}</b><p>${TYPES[c.type].text}</p><p>${TYPES[c.type].perk}</p></div>${STAR_ACTS[id] ? `<div class="type star"><img src="assets/welt/${STAR_ACTS[id].icon}.png" alt=""><div><b>${STAR_ACTS[id].name}</b><p>${STAR_ACTS[id].text}</p></div></div>` : ''}
     <div class="hearts" aria-label="Freundschaft ${h} von 5">${[0, 1, 2, 3, 4].map((i) => heartSvg(i < h)).join('')}<span>&nbsp;${next ? `Noch ${next - own.bond} bis zum nächsten Herz` : 'Beste Freunde'}</span></div>
     <div class="row"><button class="btn alt" data-close>Zurück</button><button class="btn" data-pick ${is ? 'disabled' : ''}>${is ? 'Begleitet dich' : 'Mitnehmen'}</button></div>`, (s, close) => {
     const bg = cached(c.theme, 0.7); let love = 0;
@@ -320,12 +291,12 @@ const PLAY = ['schnee', 'takt', 'wahl', 'resort', 'fische', 'lauf', 'streicheln'
 /** Die Schneeballschlacht braucht Schnee, auch im Sommer */
 const gameTheme = (id) => (id === 'schnee' && !THEMES[theme()].snow ? 'winter' : theme());
 const NAME = (id) => (id === 'resort' ? 'Pfotenresort' : GAMES[id].name);
-/** Vier Katzen für den Pfotentakt: eigene Auswahl, dann Begleiterin, dann Nachbarskatzen als Aushilfe */
+/** Vier Veli für den Pfotentakt: eigene Auswahl, dann Begleitung, dann Nachbarn als Aushilfe */
 function team() { const own = (id) => state.cats[id]; return [...new Set([...state.team.filter(own), state.companion, ...Object.keys(state.cats).reverse(), ...CATS.map((c) => c.id)])].slice(0, 4); }
 function games(s) {
   const c = CAT[state.companion], info = { takt: state.takt ? `${state.takt} von ${LEVELS} Leveln` : 'Neu', wahl: state.best.wahl ? `${state.best.wahl}× gewonnen` : 'Neu', resort: `${guests(state).length} Gäste`, schnee: state.best.schnee ? `${state.best.schnee}× gewonnen` : 'Neu' };
   s.innerHTML = `<div class="head"><h1>Minispiele</h1><span>mit ${c.name}</span></div>` + PLAY.map((id) => `<button class="gamecard" data-g="${id}"><canvas aria-hidden="true"></canvas><span><b>${NAME(id)}</b>${info[id] ?? (state.best[id] ? `Rekord ${state.best[id]}` : 'Neu')}</span></button>`).join('')
-    + '<button class="btn alt" data-swap style="width:100%">Andere Katze mitnehmen</button>';
+    + '<button class="btn alt" data-swap style="width:100%">Anderes Veli mitnehmen</button>';
   for (const b of s.querySelectorAll('[data-g]')) gameArt($('canvas', b), b.dataset.g);
   s.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; play('tap'); if (b.dataset.g === 'resort') openResort(); else if (b.dataset.g) gameIntro(b.dataset.g); else if ('swap' in b.dataset) go('katzen'); };
 }
@@ -357,7 +328,7 @@ function gameIntro(id) {
     const mark = () => { for (const b of s.querySelectorAll('[data-level]')) b.setAttribute('aria-pressed', +b.dataset.level === level); for (const b of s.querySelectorAll('[data-hard]')) b.setAttribute('aria-pressed', !!+b.dataset.hard === state.hard); }; mark();
     const base = s.onclick; s.onclick = (e) => {
       const b = e.target.closest('button');
-      if (b?.dataset.level) { level = +b.dataset.level; play('tap'); mark(); } else if (b?.dataset.hard) { state.hard = !!+b.dataset.hard; persist(); play('tap'); mark(); } else if (b && 'team' in b.dataset) { close(); pickCats({ title: 'Dein Katzenteam', text: 'Bis zu vier Katzen, eine pro Bahn. Fehlt eine, hilft eine Nachbarskatze aus.', max: 4, current: team().filter((q) => state.cats[q]), done: (ids) => { state.team = ids; persist(); gameIntro('takt'); } }); } else if (b && 'go' in b.dataset) { close(); startGame(id, { level }); } else base(e);
+      if (b?.dataset.level) { level = +b.dataset.level; play('tap'); mark(); } else if (b?.dataset.hard) { state.hard = !!+b.dataset.hard; persist(); play('tap'); mark(); } else if (b && 'team' in b.dataset) { close(); pickCats({ title: 'Dein Team', text: 'Bis zu vier Veli, eins pro Bahn. Fehlt eins, hilft jemand aus der Nachbarschaft aus.', max: 4, current: team().filter((q) => state.cats[q]), done: (ids) => { state.team = ids; persist(); gameIntro('takt'); } }); } else if (b && 'go' in b.dataset) { close(); startGame(id, { level }); } else base(e);
     };
   });
 }
@@ -396,7 +367,7 @@ function startGame(id, { level = 1 } = {}) {
 /* ---------- Pfotenresort ---------- */
 function openResort() {
   const s = $('#resort'), r = state.resort; world.stop(); s.hidden = false;
-  s.innerHTML = '<canvas aria-label="Pfotenresort. Katzen antippen zum Streicheln, auf Möbel ziehen zum Benutzen."></canvas><div class="stagehud"><span class="money"></span><button class="btn alt" data-leave>Zurück</button></div><div class="resortbar"></div>';
+  s.innerHTML = '<canvas aria-label="Pfotenresort. Veli antippen zum Streicheln, auf Möbel ziehen zum Benutzen."></canvas><div class="stagehud"><span class="money"></span><button class="btn alt" data-leave>Zurück</button></div><div class="resortbar"></div>';
   const bar = $('.resortbar', s), money = () => { $('.money', s).innerHTML = `${PAWLI}${num(state.coins)}`; };
   const res = new Resort($('canvas', s), {
     state, theme: theme(), onChange: () => { persist(); draw(); },
@@ -419,7 +390,7 @@ function openResort() {
 
 /* ---------- Profil ---------- */
 function profile(s) {
-  s.innerHTML = `<div class="head"><h1></h1></div>
+  s.innerHTML = `<div class="head"><h1></h1><span>Vahti des Wunschbrunnens</span></div>
     <div class="panel"><canvas style="width:100%;height:190px;border-radius:14px" aria-hidden="true"></canvas><button class="btn" data-edit>Figur ändern</button></div>
     <div class="panel"><h2>Jahreszeit</h2><p>Automatisch folgt dem Kalender. Alles andere ist eine Vorschau für Welt und Banner.</p><div class="opts">${[['auto', 'Automatisch'], ...Object.entries(THEMES).filter(([, v]) => v.from).map(([k, v]) => [k, v.name])].map(([k, v]) => `<button data-theme-id="${k}" aria-pressed="${state.theme === k}">${v}</button>`).join('')}</div></div>
     <div class="panel"><h2>Code einlösen</h2><form class="row code"><input type="text" id="code" aria-label="Code" placeholder="100PAWLI" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn">Einlösen</button></form></div>
@@ -431,19 +402,20 @@ function profile(s) {
   live($('canvas', s), 340, (g, W, Hh, t) => { bg(g, W, Hh); const f = Hh - 20; shadow(g, 140, f, 34); shadow(g, 222, f, 34); place(g, 140, f, 1.12, () => H.drawHero(g, state.hero, { t, arms: 'wave' })); place(g, 222, f, 0.8, () => drawCat(g, c, { t, idle: true })); });
   s.onclick = (e) => {
     const b = e.target.closest('button'); if (!b || b.closest('form')) return; play('tap');
-    if ('edit' in b.dataset) editor(); else if (b.dataset.themeId) { state.theme = b.dataset.themeId; banner = null; persist(); applyTheme(); const y = s.scrollTop; go('profil'); s.scrollTop = y; } else if ('sound' in b.dataset) { state.sound = !state.sound; setSound(state.sound); persist(); b.textContent = `Töne ${state.sound ? 'an' : 'aus'}`; b.setAttribute('aria-pressed', state.sound); } else if ('music' in b.dataset) { state.music = !state.music; setMusic(state.music); persist(); b.textContent = `Musik ${state.music ? 'an' : 'aus'}`; b.setAttribute('aria-pressed', state.music); } else if ('wipe' in b.dataset) sheet('<h2>Wirklich neu anfangen?</h2><p>Deine Figur, alle Katzen und alle Pawli werden gelöscht. Das lässt sich nicht rückgängig machen.</p><div class="row"><button class="btn" data-close>Behalten</button><button class="btn alt" data-yes>Alles löschen</button></div>', (q) => { $('[data-yes]', q).onclick = () => { wipe(); location.reload(); }; });
+    if ('edit' in b.dataset) editor(); else if (b.dataset.themeId) { state.theme = b.dataset.themeId; banner = null; persist(); applyTheme(); const y = s.scrollTop; go('profil'); s.scrollTop = y; } else if ('sound' in b.dataset) { state.sound = !state.sound; setSound(state.sound); persist(); b.textContent = `Töne ${state.sound ? 'an' : 'aus'}`; b.setAttribute('aria-pressed', state.sound); } else if ('music' in b.dataset) { state.music = !state.music; setMusic(state.music); persist(); b.textContent = `Musik ${state.music ? 'an' : 'aus'}`; b.setAttribute('aria-pressed', state.music); } else if ('wipe' in b.dataset) sheet('<h2>Wirklich neu anfangen?</h2><p>Deine Figur, alle Veli und alle Pawli werden gelöscht. Das lässt sich nicht rückgängig machen.</p><div class="row"><button class="btn" data-close>Behalten</button><button class="btn alt" data-yes>Alles löschen</button></div>', (q) => { $('[data-yes]', q).onclick = () => { wipe(); location.reload(); }; });
   };
 }
 
 /* ---------- Charakter-Editor ---------- */
 function editor() {
-  const first = !state.hero, s = $('#editor'); let h = { ...(state.hero ?? H.DEFAULT_HERO) }, joy = 0;
+  const first = !state.hero, s = $('#editor'); let h = { ...H.DEFAULT_HERO, ...state.hero }, joy = 0;
   world.stop(); s.hidden = false;
   const mine = (kind, o) => Object.fromEntries(Object.entries(o).filter(([k]) => owns(state, kind, k)));
   const swatch = (key, list, names) => `<div class="opts" data-k="${key}">${list.map((c, i) => `<button class="sw" data-v="${i}" style="background:${c}" aria-label="${names} ${i + 1}"></button>`).join('')}</div>`;
   const words = (key, o) => `<div class="opts" data-k="${key}">${Object.entries(o).map(([k, v]) => `<button data-v="${k}">${v}</button>`).join('')}</div>`;
   s.innerHTML = `<div class="preview"><canvas aria-hidden="true"></canvas><h1>${first ? 'Wer bist du?' : 'Deine Figur'}</h1><button class="btn alt" data-rand>Zufall</button></div>
     <div class="form"><div><label for="heroname">Name</label><input id="heroname" type="text" maxlength="14" autocomplete="off" placeholder="Wie heißt du?"></div>
+    <div><span class="lab">Figur</span>${words('figur', H.FIGUR)}<p class="hint">So sprechen dich die Geschichten an. Kleidung und Frisuren passen zu beiden, und ändern kannst du das jederzeit.</p></div>
     <div><span class="lab">Frisur</span>${words('hair', H.HAIR)}</div><div><span class="lab">Haarfarbe</span>${swatch('hairColor', H.HAIR_COLORS, 'Haarfarbe')}</div>
     <div><span class="lab">Haut</span>${swatch('skin', H.SKIN, 'Hautton')}</div><div><span class="lab">Augen</span>${swatch('eyes', H.EYES, 'Augenfarbe')}</div>
     <div><span class="lab">Kleidung</span>${words('outfit', mine('outfit', H.OUTFITS))}</div><div><span class="lab">Kleiderfarbe</span>${swatch('outfitColor', H.CLOTHES, 'Kleiderfarbe')}</div>
@@ -456,7 +428,7 @@ function editor() {
   live($('canvas', s), 400, (g, W, Hh, t, dt) => { joy -= dt; bg(g, W, Hh); const f = Hh - 26, k = Math.min(1.9, (Hh - 58) / 135); dot(g, W / 2, f + 2, 54 * k, 11 * k, 'rgba(255,255,255,.55)'); shadow(g, W / 2, f, 30 * k); place(g, W / 2, f, k, () => H.drawHero(g, h, { t, mood: joy > 0 ? 'happy' : '', arms: joy > 0 ? 'wave' : '' })); w.draw(g, W, Hh, t, dt); });
   s.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.v !== undefined) { const k = b.parentNode.dataset.k; h[k] = /^\d+$/.test(b.dataset.v) ? +b.dataset.v : b.dataset.v; joy = 0.9; play('tap'); mark(); } else if ('rand' in b.dataset) { h = { ...H.randomHero((kind, id) => owns(state, kind, id)) }; joy = 0.9; play('tap'); mark(); } else if ('shop' in b.dataset) { play('tap'); shop(); } else if ('cancel' in b.dataset) { s.hidden = true; s.innerHTML = ''; go(page); } else if ('ok' in b.dataset) {
+    if (b.dataset.v !== undefined) { const k = b.parentNode.dataset.k; if (k === 'figur' && first && Object.entries(H.LOOK[h.figur]).every(([q, v]) => h[q] === v)) Object.assign(h, H.LOOK[b.dataset.v]); h[k] = /^\d+$/.test(b.dataset.v) ? +b.dataset.v : b.dataset.v; joy = 0.9; play('tap'); mark(); } else if ('rand' in b.dataset) { h = { ...H.randomHero((kind, id) => owns(state, kind, id), h.figur) }; joy = 0.9; play('tap'); mark(); } else if ('shop' in b.dataset) { play('tap'); shop(); } else if ('cancel' in b.dataset) { s.hidden = true; s.innerHTML = ''; go(page); } else if ('ok' in b.dataset) {
       const name = input.value.trim(); if (!name) { toast('Gib deiner Figur noch einen Namen.'); input.focus(); return; }
       $('#toast').classList.remove('on'); state.hero = { ...h, name }; s.hidden = true; s.innerHTML = ''; avatar(); persist(); go(first ? 'wiese' : page); if (first) welcome();
     }
@@ -505,7 +477,7 @@ function shop() {
 function intro(first = false) {
   let i = 0;
   sheet('<div data-step></div><div class="row"><button class="btn alt" data-close>Überspringen</button><button class="btn" data-next>Weiter</button></div>', (s, close) => {
-    const show = () => { const q = INTRO[i]; $('[data-step]', s).innerHTML = `<div class="step"><img src="assets/welt/${q.icon}.png" alt=""><h2>${first && !i ? `${CAT[STARTER].name} läuft dir zu!` : q.title}</h2><p>${q.text}</p><div class="dots" aria-label="Schritt ${i + 1} von ${INTRO.length}">${INTRO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>`; $('[data-next]', s).textContent = i === INTRO.length - 1 ? 'Los geht’s' : 'Weiter'; $('[data-close]', s).hidden = i === INTRO.length - 1; };
+    const show = () => { const q = INTRO[i]; $('[data-step]', s).innerHTML = `<div class="step"><img src="assets/welt/${q.icon}.png" alt=""><h2></h2><p></p><div class="dots" aria-label="Schritt ${i + 1} von ${INTRO.length}">${INTRO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>`; $('h2', s).textContent = say(q.title, state.hero); $('.step p', s).textContent = `${say(q.text, state.hero)}${first && !i ? ` ${CAT[STARTER].name} ist schon da!` : ''}`; $('[data-next]', s).textContent = i === INTRO.length - 1 ? 'Los geht’s' : 'Weiter'; $('[data-close]', s).hidden = i === INTRO.length - 1; };
     show(); const base = s.onclick, end = () => { close(); if (first) daily(); };
     s.onclick = (e) => { if (e.target.closest('[data-next]')) { play('tap'); if (++i < INTRO.length) show(); else end(); } else if (e.target.closest('[data-close]')) end(); else if (e.target !== s) base(e); };
     s.onkeydown = (e) => { if (e.key === 'Escape') end(); };
@@ -527,14 +499,14 @@ const getNews = async () => { try { board = await loadNews(); } catch { /* ohne 
 async function news() {
   await getNews();
   // Titel und Texte kommen aus einer Datei: nur als Text einsetzen, nie als HTML
-  const fill = (el, q) => { for (const [k, v] of Object.entries(q)) { const e = $(`[data-${k}]`, el); if (e) e.textContent = v ?? ''; } };
+  const fill = (el, q) => { for (const [k, v] of Object.entries(q)) { const e = $(`[data-${k}]`, el); if (e) e.textContent = say(v, state.hero); } };
   sheet('<div data-body></div><div class="row"><button class="btn alt" data-list hidden>Alle Nachrichten</button><button class="btn" data-close>Schließen</button></div>', (s) => {
-    const body = $('[data-body]', s), back = $('[data-list]', s), pic = (n) => (/^news\/bilder\/[\w.-]+\.(png|svg)$/.test(n.bild ?? '') ? n.bild : '');
+    const body = $('[data-body]', s), back = $('[data-list]', s), pic = (n) => (/^news\/(bilder|brett)\/[\w-]+\.(png|svg)$/.test(n.bild ?? '') ? n.bild : '');
     const list = () => {
       back.hidden = true; body.innerHTML = `<h2>Infobrett</h2>${board.length ? '' : '<p>Gerade hängt hier nichts.</p>'}<div class="posts">${board.map((n, i) => `<button data-i="${i}" class="${unread(n) ? 'new' : ''}">${pic(n) ? `<img src="${pic(n)}" alt="">` : ''}<span class="post"><small><i data-art></i><span data-tag></span></small><b data-titel></b><span data-kurz></span></span></button>`).join('')}</div>`;
       for (const b of body.querySelectorAll('[data-i]')) { const n = board[b.dataset.i]; fill(b, { art: n.art, tag: day(n.ab), titel: n.titel, kurz: n.kurz }); b.onclick = () => { play('tap'); one(n); }; }
     };
-    const one = (n) => { if (unread(n)) { state.news = [...state.news, n.id].slice(-200); persist(); newsDot(); } back.hidden = false; body.innerHTML = `<article>${pic(n) ? `<img src="${pic(n)}" alt="">` : ''}<small><i data-art></i><span data-tag></span></small><h2 data-titel></h2></article>`; const a = body.firstChild; fill(a, { art: n.art, tag: day(n.ab), titel: n.titel }); for (const q of [n.text ?? []].flat()) { const p = document.createElement('p'); p.textContent = q; a.append(p); } s.firstChild.scrollTop = 0; };
+    const one = (n) => { if (unread(n)) { state.news = [...state.news, n.id].slice(-200); persist(); newsDot(); } back.hidden = false; body.innerHTML = `<article>${pic(n) ? `<img src="${pic(n)}" alt="">` : ''}<small><i data-art></i><span data-tag></span></small><h2 data-titel></h2></article>`; const a = body.firstChild; fill(a, { art: n.art, tag: day(n.ab), titel: n.titel }); for (const q of [n.text ?? []].flat()) { const p = document.createElement(q?.bild ? 'img' : 'p'); if (!q?.bild) p.textContent = say(q, state.hero); else if (pic(q)) Object.assign(p, { src: q.bild, alt: '' }); else continue; a.append(p); } s.firstChild.scrollTop = 0; };
     back.onclick = (e) => { e.stopPropagation(); play('tap'); list(); }; list();
   });
 }
@@ -542,7 +514,7 @@ async function news() {
 /* ---------- Fährten-Dienst ---------- */
 function scoutSheet() {
   tend(); const q = state.scout;
-  if (!q) { pickCats({ title: 'Wer geht auf Fährte?', text: 'Die Katze sammelt 24 Stunden lang die Hälfte der Pawli ein, die auf der Wiese auftauchen, auch während du nicht spielst. Dabei gewinnt sie dich langsam lieber und bleibt für alles andere da.', max: 1, current: [state.companion], ok: 'Losschicken', done: ([id]) => { startScout(state, id, new Date()); persist(); play('froh', id); toast(`${CAT[id].name} nimmt die Fährte auf!`); } }); return; }
+  if (!q) { pickCats({ title: 'Wer geht auf Fährte?', text: 'Dein Veli sammelt 24 Stunden lang die Hälfte der Pawli ein, die auf der Wiese auftauchen, auch während du nicht spielst. Dabei gewinnt es dich langsam lieber und bleibt für alles andere da.', max: 1, current: [state.companion], ok: 'Losschicken', done: ([id]) => { startScout(state, id, new Date()); persist(); play('froh', id); toast(`${CAT[id].name} nimmt die Fährte auf!`); } }); return; }
   const c = CAT[q.id], left = Math.max(0, q.until - Date.now()), h = Math.floor(left / 3600e3), m = Math.ceil((left % 3600e3) / 6e4);
   sheet(`<canvas aria-hidden="true"></canvas><h2>${c.name} ist auf Fährte</h2><div class="big">${PAWLI}${num(q.sum)}</div><p style="text-align:center">Schon gutgeschrieben. Noch ${h ? `${h} ${h === 1 ? 'Stunde' : 'Stunden'} und ` : ''}${m} ${m === 1 ? 'Minute' : 'Minuten'}.</p><div class="row"><button class="btn alt" data-stop>Dienst beenden</button><button class="btn" data-close>Weiter so</button></div>`, (s, close) => {
     const bg = cached(theme(), 0.7); live($('canvas', s), 360, (g, W, Hh, t) => { bg(g, W, Hh); place(g, W / 2 + 74, Hh - 22, 1, () => prop(g, 'katzenhaus')); shadow(g, W / 2 - 34, Hh - 20, 40); place(g, W / 2 - 34, Hh - 20, 1.05, () => drawCat(g, c, { t, pose: t % 5 < 2 ? 'eat' : 'side' })); for (let i = 0; i < 3; i++) place(g, W / 2 - 150 + i * 32, Hh - 30 - Math.abs(Math.sin(t * 2 + i)) * 5, 0.4, () => prop(g, 'pawli')); });
@@ -557,12 +529,13 @@ function tend(back = false) {
 
 /* ---------- Geschichten (Vorschau) ---------- */
 function stories(s) {
-  s.innerHTML = `<div class="head"><h1>Geschichten</h1></div><div class="panel story"><canvas aria-hidden="true"></canvas><span class="soon">Bald</span><h2>Das erste Kapitel wird gerade geschrieben</h2><p>Hier erlebst du bald Geschichten zum Mitlesen: über deine Figur, ihre Katzen und alle, die ihnen unterwegs begegnen.</p></div>
+  s.innerHTML = `<div class="head"><h1>Geschichten</h1></div><div class="panel story"><canvas aria-hidden="true"></canvas><span class="soon">Bald</span><h2>Das erste Kapitel wird gerade geschrieben</h2><p data-text></p></div>
     ${[1, 2, 3].map((n) => `<div class="chapter"><b>Kapitel ${n}</b><span>???</span></div>`).join('')}`;
+  $('[data-text]', s).textContent = say('Hier erlebst du bald Geschichten zum Mitlesen: über {name}, [den/die] Vahti dieses Wunschbrunnens, [seine/ihre] Veli und alle, die ihnen unterwegs begegnen.', state.hero);
   const bg = cached(theme(), 0.62), c = CAT[state.companion]; let shade = null;
   live($('canvas', s), 360, (g, W, Hh, t) => {
     bg(g, W, Hh); const f = Hh - 54, q = (shade ??= document.createElement('canvas')), k = g.getTransform().a; if (q.width !== Math.round(W * k)) { q.width = Math.round(W * k); q.height = Math.round(Hh * k); }
-    // Figuren als Schattenriss, dazwischen erscheint die eigene Katze
+    // Figuren als Schattenriss, dazwischen erscheint das eigene Veli
     const o = q.getContext('2d'); o.setTransform(k, 0, 0, k, 0, 0); o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, Hh); place(o, 92, f + 4, 1.05, () => H.drawHero(o, state.hero, { t, face: 1 })); place(o, 268, f + 4, 0.9, () => drawCat(o, CAT.stella, { t, pose: 'side', dir: -1 })); o.globalCompositeOperation = 'source-in'; o.fillStyle = '#2d2340'; o.fillRect(0, 0, W, Hh); g.globalAlpha = 0.9; g.drawImage(q, 0, 0, W, Hh); g.globalAlpha = 1;
     place(g, 180, f + 6, 0.62, () => drawCat(g, c, { t, idle: true }));
     const b = new Path2D(); b.roundRect(12, Hh - 52, W - 24, 42, 14); blob(g, b, 'rgba(255,250,240,.96)', 2); for (let i = 0; i < 3; i++) dot(g, W / 2 - 16 + i * 16, Hh - 31 - Math.max(0, Math.sin(t * 3.4 - i * 0.7)) * 5, 4.2, 4.2, '#75606a');
@@ -575,7 +548,7 @@ function daily() {
   if (!f) { toast(`Tagesgeschenk: ${n} Pawli`); return; } play('reveal4');
   if (busy() || !$('#sheet').hidden) { toast(`${f.ticket ? 'Ein Pfotenticket und ' : ''}${num(n + f.coins)} Pawli sind für dich da!`); return; }
   const left = festDays(now), next = left > 1 ? `Bis Neujahr gibt es jeden Tag ${num(f.coins)} Pawli extra.` : 'Das war das letzte Festtagsgeschenk. Ein frohes neues Jahr!';
-  sheet(`<div class="step">${f.ticket ? '<img class="wide" src="assets/welt/ticket.png" alt=""><h2>Ein Pfotenticket für dich!</h2><p>Damit suchst du dir am Wunschbrunnen eine Katze mit 5 Sternen aus. Es verfällt nicht.</p>' : '<img src="assets/welt/geschenk.png" alt=""><h2>Dein Festtagsgeschenk</h2>'}<div class="big">${PAWLI}+${num(n + f.coins)}</div><p>${next}</p></div><div class="row">${f.ticket ? '<button class="btn alt" data-go>Zum Wunschbrunnen</button>' : ''}<button class="btn" data-close>Danke!</button></div>`, (s, close) => { const b = $('[data-go]', s); if (b) b.onclick = (e) => { e.stopPropagation(); close(); play('tap'); go('wuenschen'); }; });
+  sheet(`<div class="step">${f.ticket ? '<img class="wide" src="assets/welt/ticket.png" alt=""><h2>Ein Pfotenticket für dich!</h2><p>Damit suchst du dir am Wunschbrunnen ein Veli mit 5 Sternen aus. Es verfällt nicht.</p>' : '<img src="assets/welt/geschenk.png" alt=""><h2>Dein Festtagsgeschenk</h2>'}<div class="big">${PAWLI}+${num(n + f.coins)}</div><p>${next}</p></div><div class="row">${f.ticket ? '<button class="btn alt" data-go>Zum Wunschbrunnen</button>' : ''}<button class="btn" data-close>Danke!</button></div>`, (s, close) => { const b = $('[data-go]', s); if (b) b.onclick = (e) => { e.stopPropagation(); close(); play('tap'); go('wuenschen'); }; });
 }
 
 /* ---------- Start ---------- */
@@ -583,7 +556,7 @@ setSound(state.sound); setMusic(state.music); applyTheme();
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(state); else { daily(); tend(true); applyTheme(); } });
 setInterval(() => { if (!document.hidden) tend(); }, 60000);
 document.fonts?.load('800 20px "Baloo 2"');
-$('#toast').textContent = 'Die Katzen wachen auf …'; $('#toast').classList.add('on');
+$('#toast').textContent = 'Die Veli wachen auf …'; $('#toast').classList.add('on');
 await Promise.race([Promise.all([H.load([...themeSprites(theme()).slice(0, 4), `katzen/${state.companion}`]), state.hero && H.heroReady(state.hero)]), new Promise((r) => setTimeout(r, 6000))]);
 $('#toast').classList.remove('on');
 if (state.hero) { avatar(); go('wiese'); daily(); tend(true); } else editor();

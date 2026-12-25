@@ -1,0 +1,38 @@
+# Baut die Nachrichten aus den offenen Einträgen (Issues) des Besitzers ins Spiel ein. Ablauf: .github/infobrett.mjs
+name: Infobrett
+on:
+  issues:
+    types: [opened, edited, closed, reopened, deleted]
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: read
+  pages: write
+concurrency:
+  group: infobrett
+jobs:
+  einbauen:
+    # Einträge anderer Leute lösen nichts aus, das Skript prüft den Absender noch einmal
+    if: github.event_name == 'workflow_dispatch' || github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: bau
+        run: node .github/infobrett.mjs
+      - name: Hochladen
+        run: |
+          git add news version.json
+          if git diff --cached --quiet; then echo "Nichts zu ändern"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Infobrett aktualisiert"
+          git push origin HEAD:main
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Einträge mit Fehlern melden
+        if: steps.bau.outputs.fehler == 'ja'
+        run: exit 1

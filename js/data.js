@@ -1,11 +1,13 @@
-// Alle Spielinhalte: Themen, Katzen, Banner und Preise.
+// Alle Spielinhalte: Themen, Veli, Banner und Preise.
+// Veli heißen alle Wesen, die man sich am Wunschbrunnen wünschen kann (das Veli, die Veli). Bisher sind es lauter Katzen.
+// Vahti heißt, wer über einen Wunschbrunnen wacht, also die Spielfigur.
 // Neue Katze = neuer Eintrag in CATS. Das Bild dazu liegt unter assets/katzen/<id>.png (siehe README).
 
 export const PRICE = { one: 100, ten: 900 };
 export const RATES = { 5: 0.03, 4: 0.17, 3: 0.8 };
 export const PITY = 50; // spätestens beim 50. Wunsch ohne 5 Sterne ist eine garantiert
-export const FEATURED_SHARE = 0.7; // Anteil der Banner-Katzen innerhalb einer Seltenheit
-export const REFUND = { 3: 20, 4: 50, 5: 200 }; // feste Rückgabe in Pawli für doppelte Katzen
+export const FEATURED_SHARE = 0.7; // Anteil der Banner-Veli innerhalb einer Seltenheit
+export const REFUND = { 3: 20, 4: 50, 5: 200 }; // feste Rückgabe in Pawli für doppelte Veli
 export const RARITY = { 3: 'Gewöhnlich', 4: 'Selten', 5: 'Legendär' };
 export const BOND_STEPS = [10, 30, 60, 100, 160];
 
@@ -124,6 +126,6 @@ export function festDays(date) {
 // Kleiderladen: kind wie im Aussehen der Figur, id wie in OUTFITS und EXTRAS (js/sprites.js). Alles andere gehört der Figur von Anfang an.
 export const SHOP = [
   { kind: 'outfit', id: 'cafe', price: 400 }, { kind: 'outfit', id: 'pyjama', price: 400 }, { kind: 'outfit', id: 'blazer', price: 500 },
-  { kind: 'outfit', id: 'katze', price: 700 }, { kind: 'outfit', id: 'fell', price: 700 }, { kind: 'outfit', id: 'sternen', price: 1000 },
-  { kind: 'extra', id: 'strohhut', price: 250 }, { kind: 'extra', id: 'kopfhoerer', price: 350 }, { kind: 'extra', id: 'hexenhut', price: 400 }, { kind: 'extra', id: 'krone', price: 1200 },
+  { kind: 'outfit', id: 'weste', price: 500 }, { kind: 'outfit', id: 'katze', price: 700 }, { kind: 'outfit', id: 'fell', price: 700 }, { kind: 'outfit', id: 'sternen', price: 1000 },
+  { kind: 'extra', id: 'strohhut', price: 250 }, { kind: 'extra', id: 'weihnachtsmuetze', price: 300 }, { kind: 'extra', id: 'kopfhoerer', price: 350 }, { kind: 'extra', id: 'hexenhut', price: 400 }, { kind: 'extra', id: 'krone', price: 1200 },
 ];

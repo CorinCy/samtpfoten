@@ -1,13 +1,38 @@
 [
  {
+  "id": "2026-12-25-vahti",
+  "ab": "2026-12-25",
+  "art": "Neu",
+  "titel": "Willkommen, Vahti!",
+  "kurz": "Du wachst über den Wunschbrunnen, und deine Veli wachen mit.",
+  "bild": "news/bilder/vahti.png",
+  "text": [
+   "Wer über einen Wunschbrunnen wacht, heißt Vahti. Das bist du, {name}. Und alle, die ein Wunsch zu dir führt, nennt man Veli.",
+   "Deine Figur kann jetzt weiblich oder männlich sein. Du änderst das jederzeit oben links über deinen Namen, dann „Figur ändern“. Die kommenden Geschichten richten sich danach.",
+   "Dazu gibt es vier neue Frisuren und drei neue Outfits, darunter die Vahti-Uniform. Im Kleiderladen warten eine Weihnachtsmütze und eine Weste mit Fliege."
+  ]
+ },
+ {
+  "id": "2026-12-25-wunsch",
+  "ab": "2026-12-25",
+  "art": "Neu",
+  "titel": "Schöner wünschen",
+  "kurz": "Ein Pawli fällt, das Wasser leuchtet, Lichter steigen auf.",
+  "bild": "news/bilder/wunsch.png",
+  "text": [
+   "Der Wunschbrunnen zeigt sich nachts von seiner besten Seite. Achte auf die Farben der Lichter: Blau steht für 3 Sterne, Violett für 4 und Gold für 5.",
+   "Außerdem hat jedes Veli mit 5 Sternen eine eigene Fähigkeit bekommen, von Sternenregen bis Nachtflug. Tippe es auf der Wiese an und probiere sie aus."
+  ]
+ },
+ {
   "id": "2026-12-25-ticket",
   "ab": "2026-12-25",
   "art": "Geschenk",
   "titel": "Ein Pfotenticket für dich!",
-  "kurz": "Such dir eine Katze mit 5 Sternen aus. Dazu gibt es bis Neujahr jeden Tag 1.800 Pawli extra.",
+  "kurz": "Such dir ein Veli mit 5 Sternen aus. Dazu gibt es bis Neujahr jeden Tag 1.800 Pawli extra.",
   "bild": "news/bilder/ticket.png",
   "text": [
-   "Frohe Weihnachten! Unter dem Baum liegt ein Pfotenticket. Damit wählst du am Wunschbrunnen frei eine Katze mit 5 Sternen. Es hat kein Ablaufdatum, du kannst dir also Zeit lassen.",
+   "Frohe Weihnachten! Unter dem Baum liegt ein Pfotenticket. Damit wählst du am Wunschbrunnen frei ein Veli mit 5 Sternen. Es hat kein Ablaufdatum, du kannst dir also Zeit lassen.",
    "Bis einschließlich 1. Januar 2027 bekommst du außerdem jeden Tag 1.800 Pawli zusätzlich zum normalen Tagesgeschenk. Öffne dafür einfach einmal am Tag das Spiel.",
    "Falls du am 25. nicht dabei warst: Das Ticket liegt bis zum 1. Januar für dich bereit."
   ]
@@ -17,11 +42,11 @@
   "ab": "2026-12-25",
   "art": "Neu",
   "titel": "Schneeballschlacht!",
-  "kurz": "Zwei Katzen, zwei Schneewälle und jede Menge Finten.",
+  "kurz": "Zwei Veli, zwei Schneewälle und jede Menge Finten.",
   "bild": "news/bilder/schnee.png",
   "text": [
-   "Im neuen Minispiel tritt deine Begleitung gegen eine zufällige Katze an. Hinter dem Wall ist sie sicher, zum Werfen muss sie kurz aufstehen.",
-   "Mit einer Finte aus Schneestaub lockst du die andere heraus, und dein nächster Wurf geht blitzschnell. Aber Vorsicht, sie kann das auch.",
+   "Im neuen Minispiel tritt deine Begleitung gegen ein zufälliges Veli an. Hinter dem Wall ist sie sicher, zum Werfen muss sie kurz aufstehen.",
+   "Mit einer Finte aus Schneestaub lockst du die Gegenseite heraus, und dein nächster Wurf geht blitzschnell. Aber Vorsicht, sie kann das auch.",
    "Santa Schnurr hat ein Geschenk dabei. Es fliegt in hohem Bogen über den Wall und trifft nur, wer sich dahinter versteckt."
   ]
  },
@@ -33,8 +58,8 @@
   "kurz": "Fährten-Dienst, echte Katzenlaute, zwei neue Stücke und etwas am Himmel.",
   "bild": "news/bilder/wiese.png",
   "text": [
-   "Im kleinen Haus mit dem Schild „MIAU“ kann eine Katze den Fährten-Dienst übernehmen. Sie sammelt 24 Stunden lang die Hälfte der Pawli für dich ein.",
-   "Deine Katzen miauen, gurren und schnurren jetzt richtig. Und zwischendurch erklingt die „Pfotensonate“, tagsüber meist die eine, nachts meist die andere Fassung.",
+   "Im kleinen Haus mit dem Schild „MIAU“ kann ein Veli den Fährten-Dienst übernehmen. Es sammelt 24 Stunden lang die Hälfte der Pawli für dich ein.",
+   "Deine Veli miauen, gurren und schnurren jetzt richtig. Und zwischendurch erklingt die „Pfotensonate“, tagsüber meist die eine, nachts meist die andere Fassung.",
    "Dein Profil findest du ab sofort oben links über deinen Namen. In der Fußleiste ist dafür Platz für Geschichten, die bald beginnen.",
    "Und wenn du Glöckchen hörst: Schau auf den Schnee."
   ]

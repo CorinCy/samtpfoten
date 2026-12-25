@@ -26,11 +26,48 @@ function hiss(at, len, f, vol, q = 0.8) {
 /** Tiefe, warme Silbe: Stimmton durch die Klangfarbe eines „o“, davor ein Hauch */
 function ho(at, f, len) {
   hiss(at, 0.12, 650, 0.05); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at + 0.05; o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.1, t); o.frequency.exponentialRampToValueAtTime(f * 0.86, t + len);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.06); g.gain.setValueAtTime(0.12, t + len * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.26, t + 0.06); g.gain.setValueAtTime(0.26, t + len * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   for (const [c, q, v] of [[430, 6, 1], [780, 8, 0.55], [2500, 9, 0.06]]) { const b = ac.createBiquadFilter(), k = ac.createGain(); b.type = 'bandpass'; b.frequency.value = c; b.Q.value = q; k.gain.value = v; o.connect(b).connect(k).connect(g); }
   g.connect(ac.destination); o.start(t); o.stop(t + len + 0.02);
 }
+/* Wunschbrunnen und Fähigkeiten: Glocken und Flächen mit Nachhall, damit sie groß und weit klingen */
+let hall;
+/** Eingang des Halls: ein Teil direkt, ein Teil über einen erzeugten Raum, am Ende ein Begrenzer gegen Übersteuern */
+function room() {
+  if (hall) return hall; hall = ac.createGain(); hall.gain.value = 2.2; const n = Math.floor(ac.sampleRate * 2.4), b = ac.createBuffer(2, n, ac.sampleRate), c = ac.createConvolver(), wet = ac.createGain(), end = ac.createDynamicsCompressor();
+  for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let low = 0; for (let i = 0; i < n; i++) { low += ((Math.random() * 2 - 1) - low) * (0.75 - 0.6 * (i / n)); d[i] = low * (1 - i / n) ** 3.2; } } // hohe Töne verklingen zuerst
+  c.buffer = b; wet.gain.value = 0.55; end.threshold.value = -10; end.ratio.value = 8; hall.connect(end); hall.connect(c).connect(wet).connect(end); end.connect(ac.destination); return hall;
+}
+/** Glocke: Grundton und zwei leise Obertöne, die schneller verklingen */
+function bell(f, at, len = 1.4, vol = 0.08) { for (const [k, v, l] of [[1, 1, 1], [2.01, 0.32, 0.55], [4.07, 0.1, 0.25]]) voiceOf('sine', f * k, f * k, at, len * l, vol * v, 0.006); }
+/** Fläche: schwillt an und wieder ab */
+const pad = (f, at, len, vol = 0.03) => { for (const d of [0.997, 1.003]) voiceOf('triangle', f * d, f * d, at, len, vol, len * 0.4); };
+function voiceOf(type, f, f2, at, len, vol, attack) {
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); if (f2 !== f) o.frequency.exponentialRampToValueAtTime(f2, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(room()); o.start(t); o.stop(t + len + 0.02);
+}
+/** Luftzug, der sich von f nach f2 bewegt */
+function wind(at, len, f, f2, vol) {
+  hiss(9, 0.01, 100, 0.0002); const src = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + at; src.buffer = noise; src.loop = true; b.type = 'bandpass'; b.Q.value = 1.4;
+  b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + len); src.connect(b).connect(g).connect(room()); src.start(t); src.stop(t + len + 0.02);
+}
+const PENTA = [523.25, 587.33, 659.26, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760]; // C-Dur-Pentatonik, passt in jeder Reihenfolge zusammen
 const SOUNDS = {
+  // Der Wunsch: Münze, Flug, Wasser, aufsteigende Lichter, Farben, Spannung, Auftritt
+  muenze: () => { bell(1975, 0, 0.9, 0.06); bell(2637, 0.05, 1.1, 0.05); wind(0.05, 0.8, 500, 2600, 0.05); },
+  platsch: () => { voiceOf('sine', 460, 120, 0, 0.22, 0.2, 0.008); hiss(0.01, 0.4, 900, 0.4); hiss(0.03, 0.5, 2600, 0.14); [0.16, 0.27, 0.41].forEach((d, i) => voiceOf('sine', 900 + i * 260, 1500 + i * 300, d, 0.07, 0.05, 0.006)); },
+  quelle: () => { [130.8, 196, 293.7, 392].forEach((f, i) => pad(f, i * 0.12, 3.6, 0.022)); wind(0, 2, 300, 1500, 0.03); },
+  licht: (i = 0) => bell(PENTA[i % 10], 0, 1.3, 0.06),
+  farbe: (r) => { if (r === 5) { [523.25, 659.26, 987.77, 1318.51].forEach((f, i) => bell(f, i * 0.05, 2.2, 0.065)); pad(130.8, 0, 2, 0.05); } else if (r === 4) { bell(587.33, 0, 1.4, 0.05); bell(880, 0.05, 1.4, 0.05); } else bell(659.26, 0, 0.9, 0.03); },
+  spannung: () => { voiceOf('triangle', 98, 392, 0, 1.25, 0.06, 1); voiceOf('triangle', 147, 588, 0, 1.25, 0.04, 1); wind(0, 1.25, 260, 4200, 0.08); for (let i = 0; i < 9; i++) bell(PENTA[i], 0.08 + i * 0.12 - i * i * 0.002, 0.5, 0.018 + i * 0.003); },
+  wunsch3: () => { [523.25, 659.26, 783.99].forEach((f, i) => bell(f, i * 0.07, 1.2, 0.07)); },
+  wunsch4: () => { [440, 587.33, 739.99, 880].forEach((f, i) => bell(f, i * 0.07, 1.7, 0.075)); pad(293.66, 0, 1.6, 0.04); pad(440, 0, 1.6, 0.03); },
+  wunsch5: () => { [523.25, 659.26, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => bell(f, i * 0.075, 2.8, 0.08)); [130.8, 261.6, 329.6, 392].forEach((f) => pad(f, 0, 3.4, 0.04)); [2093, 2637, 3136, 2349, 3520, 2793].forEach((f, i) => bell(f, 0.6 + i * 0.13, 1, 0.018)); wind(0, 1.6, 5200, 900, 0.05); },
+  tick: (i = 0) => bell(PENTA[4 + i], 0, 0.7, 0.05),
+  // Fähigkeiten der Veli mit 5 Sternen
+  funkeln: () => [1046.5, 1318.51, 1567.98, 2093, 2637].forEach((f, i) => bell(f, i * 0.09, 1.2, 0.035)), stern: () => { wind(0, 0.6, 3800, 900, 0.04); bell(1567.98, 0.45, 1.4, 0.05); },
+  eis: () => [2349, 2793, 3520].forEach((f, i) => bell(f * (0.97 + Math.random() * 0.06), i * 0.07, 0.8, 0.03)), wirbel: () => wind(0, 1.9, 420, 1700, 0.3),
+  puff: () => { wind(0, 0.45, 1300, 260, 0.2); voiceOf('sine', 220, 70, 0, 0.35, 0.1, 0.01); }, flattern: () => { for (let i = 0; i < 9; i++) hiss(i * 0.085, 0.06, 620 + (i % 2) * 260, 0.16); },
   coin: () => { tone(880, 900, 0, 0.09, 'triangle'); tone(1320, 1330, 0.07, 0.16, 'triangle'); },
   tap: () => tone(520, 640, 0, 0.07, 'triangle', 0.07),
   jump: () => tone(320, 720, 0, 0.18, 'triangle', 0.09),
@@ -47,14 +84,14 @@ const SOUNDS = {
   reveal4: () => [523, 659, 784].forEach((f, i) => tone(f, f, i * 0.09, 0.32, 'triangle')),
   reveal5: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, i * 0.09, 0.5, 'triangle', 0.13)),
 };
-/** cat: Kennung der Katze, damit jede mit ihrer eigenen Stimme antwortet */
+/** cat: Kennung des Veli, damit jedes mit seiner eigenen Stimme antwortet. Bei Tönen der Wünsche die Nummer oder Seltenheit */
 export function play(name, cat) {
   if (!on) return;
   try {
     ac ??= new AudioContext();
     if (ac.state === 'suspended') ac.resume();
     if (CALLS[name] && call(name, cat)) return;
-    (SOUNDS[name] ?? SOUNDS.meow)();
+    (SOUNDS[name] ?? SOUNDS.meow)(cat);
   } catch { /* Ton ist Beiwerk */ }
 }
 
@@ -87,8 +124,8 @@ function track(name) {
   while (files.size > 2) files.delete(files.keys().next().value);
   return p;
 }
-function voice(buffer, volume, fade) {
-  const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime; src.buffer = buffer; src.connect(g).connect(ac.destination);
+function voice(buffer, volume, fade, out = ac.destination) {
+  const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime; src.buffer = buffer; src.connect(g).connect(out);
   g.gain.setValueAtTime(fade ? 0.0001 : volume, t); if (fade) g.gain.linearRampToValueAtTime(volume, t + fade);
   return { src, stop(len = 0.8) { const n = ac.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, len / 4); try { src.stop(n + len + 0.2); } catch { /* lief noch nicht */ } } };
 }
@@ -105,11 +142,15 @@ async function start(hub, name) {
   const me = (bg = { hub, name }), loop = LOOPS[name];
   try {
     const b = await track(name); if (bg !== me) return;
-    me.voice = voice(b, VOLUME.bg, 0.8); if (loop) Object.assign(me.voice.src, { loop: true, loopStart: loop.a, loopEnd: loop.b }); me.voice.src.start(); me.end = ac.currentTime + (loop ? HUB[0] + Math.random() * (HUB[1] - HUB[0]) : b.duration - 3);
+    me.voice = voice(b, VOLUME.bg, 0.8, hubOut()); if (loop) Object.assign(me.voice.src, { loop: true, loopStart: loop.a, loopEnd: loop.b }); me.voice.src.start(); me.end = ac.currentTime + (loop ? HUB[0] + Math.random() * (HUB[1] - HUB[0]) : b.duration - 3);
   } catch { if (bg !== me) return; if (loop) bg = null; else start(hub, hub); }
 }
 // Die Uhr des Tons steht im Hintergrund still, deshalb zählt sie und nicht die Uhrzeit
 if (typeof document !== 'undefined') setInterval(() => { if (!bg?.end || ac.currentTime < bg.end) return; const { hub, name, voice: v } = bg; v.stop(3.2); start(hub, name === hub ? sonate(new Date().getHours()) : hub); }, 500);
+/** Regler für die Hintergrundmusik, damit sie beim Wünschen Platz macht */
+let hubGain, quiet = false;
+function hubOut() { if (!hubGain) { hubGain = ac.createGain(); hubGain.gain.value = quiet ? 0.22 : 1; hubGain.connect(ac.destination); } return hubGain; }
+export function duck(v) { quiet = v; if (hubGain) hubGain.gain.setTargetAtTime(v ? 0.22 : 1, ac.currentTime, v ? 0.25 : 0.9); }
 /** Hintergrundmusik wechseln: Name aus LOOPS oder leer für Stille */
 export function background(name) { wanted = name; follow(); }
 export function setMusic(v) { musicOn = v; follow(); }

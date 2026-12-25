@@ -7,14 +7,20 @@ export const SKIN = ['#ffe3cd', '#f9cba6', '#e3a77c', '#c08158', '#935d41', '#69
 export const HAIR_COLORS = ['#4a3b4c', '#7a4a34', '#a9604f', '#c98a4a', '#f0ca72', '#d9623a', '#ea94b2', '#8d7bd0', '#5aa8bd', '#e8e4ee'];
 export const EYES = ['#8a5a34', '#5f9a4a', '#4486c4', '#8f63c6', '#d08a3c', '#64707f'];
 export const CLOTHES = ['#cc5562', '#e08a3c', '#e8bd52', '#5f9d5c', '#46988c', '#5279c0', '#7f65b4', '#dd84a4', '#605769', '#a8713f'];
-export const HAIR = { wellen: 'Wellen', bob: 'Bob', lang: 'Lang', kurz: 'Kurz', zoepfe: 'Zöpfe', dutt: 'Dutt', locken: 'Locken', pferdeschwanz: 'Pferdeschwanz', doppeldutt: 'Doppeldutt', flechtzopf: 'Flechtzopf', hime: 'Glatt mit Pony', strubbel: 'Strubbelig', braids: 'Braids' };
-export const OUTFITS = { mantel: 'Jacke', hoodie: 'Hoodie', kleid: 'Kleid', latzhose: 'Latzhose', umhang: 'Umhang', strick: 'Norwegerpulli', daunen: 'Daunenjacke', matrose: 'Matrosenkleid', yukata: 'Yukata', regen: 'Regenmantel', sommer: 'T-Shirt & Shorts', cafe: 'Café-Kleid', pyjama: 'Pfoten-Pyjama', blazer: 'Schuluniform', katze: 'Katzenkostüm', fell: 'Wintermantel', sternen: 'Sternenkleid' };
-export const EXTRAS = { nichts: 'Nichts', muetze: 'Mütze', katzenohren: 'Katzenohren', brille: 'Brille', schleife: 'Schleife', blume: 'Blume', strohhut: 'Strohhut', kopfhoerer: 'Kopfhörer', hexenhut: 'Hexenhut', krone: 'Krone' };
-export const DEFAULT_HERO = { name: '', skin: 0, hair: 'wellen', hairColor: 2, eyes: 1, outfit: 'mantel', outfitColor: 4, extra: 'muetze' };
+export const HAIR = { wellen: 'Wellen', bob: 'Bob', lang: 'Lang', kurz: 'Kurz', zoepfe: 'Zöpfe', dutt: 'Dutt', locken: 'Locken', pferdeschwanz: 'Pferdeschwanz', doppeldutt: 'Doppeldutt', flechtzopf: 'Flechtzopf', hime: 'Glatt mit Pony', strubbel: 'Strubbelig', braids: 'Braids', undercut: 'Undercut', igel: 'Stachelig', scheitel: 'Seitenscheitel', vorhang: 'Mittelscheitel' };
+export const OUTFITS = { mantel: 'Jacke', hoodie: 'Hoodie', kleid: 'Kleid', latzhose: 'Latzhose', umhang: 'Umhang', strick: 'Norwegerpulli', daunen: 'Daunenjacke', matrose: 'Matrosenkleid', yukata: 'Yukata', regen: 'Regenmantel', sommer: 'T-Shirt & Shorts', cafe: 'Café-Kleid', pyjama: 'Pfoten-Pyjama', blazer: 'Schuluniform', katze: 'Katzenkostüm', fell: 'Wintermantel', sternen: 'Sternenkleid', vahti: 'Vahti-Uniform', hemd: 'Karohemd', college: 'Collegejacke', weste: 'Weste mit Fliege' };
+export const EXTRAS = { nichts: 'Nichts', muetze: 'Mütze', katzenohren: 'Katzenohren', brille: 'Brille', schleife: 'Schleife', blume: 'Blume', strohhut: 'Strohhut', kopfhoerer: 'Kopfhörer', hexenhut: 'Hexenhut', krone: 'Krone', weihnachtsmuetze: 'Weihnachts\u00admütze' };
+/** Ansprache und Gesicht der Figur. Texte richten sich über say() in js/text.js danach. */
+export const FIGUR = { w: 'Weiblich (sie)', m: 'Männlich (er)' };
+// Womit eine neue Figur anfängt. Beim Wechsel der Figur im ersten Editor kommt der andere Vorschlag.
+export const LOOK = { w: { hair: 'wellen', outfit: 'mantel', extra: 'muetze' }, m: { hair: 'scheitel', outfit: 'vahti', extra: 'nichts' } };
+// Schnitte, die der Zufall für männliche Figuren nimmt. Von Hand ist jede Mischung erlaubt.
+const CUT_M = { hair: ['undercut', 'igel', 'scheitel', 'vorhang', 'kurz', 'strubbel', 'locken', 'braids'], outfit: ['vahti', 'hemd', 'college', 'weste', 'mantel', 'hoodie', 'latzhose', 'umhang', 'strick', 'daunen', 'yukata', 'regen', 'sommer', 'pyjama', 'katze'], extra: ['nichts', 'muetze', 'katzenohren', 'brille', 'strohhut', 'kopfhoerer', 'hexenhut', 'krone', 'weihnachtsmuetze'] };
+export const DEFAULT_HERO = { name: '', figur: 'w', skin: 0, hair: 'wellen', hairColor: 2, eyes: 1, outfit: 'mantel', outfitColor: 4, extra: 'muetze' };
 /** has(Art, Name): Gehört das Stück der Figur? Stücke aus dem Laden kommen erst nach dem Kauf vor. */
-export function randomHero(has = () => true) {
-  const n = (a) => Math.floor(Math.random() * a.length), k = (o) => { const l = Object.keys(o).filter((q) => has(o === OUTFITS ? 'outfit' : o === EXTRAS ? 'extra' : 'hair', q)); return l[n(l)]; };
-  return { skin: n(SKIN), hair: k(HAIR), hairColor: n(HAIR_COLORS), eyes: n(EYES), outfit: k(OUTFITS), outfitColor: n(CLOTHES), extra: k(EXTRAS) };
+export function randomHero(has = () => true, figur = 'w') {
+  const n = (a) => Math.floor(Math.random() * a.length), k = (kind, o) => { const l = Object.keys(o).filter((q) => has(kind, q) && (figur !== 'm' || CUT_M[kind].includes(q))); return l[n(l)]; };
+  return { figur, skin: n(SKIN), hair: k('hair', HAIR), hairColor: n(HAIR_COLORS), eyes: n(EYES), outfit: k('outfit', OUTFITS), outfitColor: n(CLOTHES), extra: k('extra', EXTRAS) };
 }
 
 /* ---------- Laden ---------- */
@@ -110,8 +116,8 @@ export async function catThumb(id, shape = '') {
 /* ---------- Figur ---------- */
 const HC = { w: 224, h: 256, k: 2.32, ox: 112, oy: 242 }, HU = 1.2;
 export const HERO_POSE = { idle: 40, blink: 45, blink45: 46, happy: 47, wave: 48, wave2: 49, up: 50, happy45: 51, pet: 52, cheer: 53, cheer2: 54, blink90: 55, sit: 56, sit2: 57, sitBlink: 58, sitHappy: 59, sitHappy2: 60, sitPet: 61 };
-const layersOf = (h, d) => [[`${d}haare_${h.hair}_hinten`, HAIR_COLORS[h.hairColor]], [`${d}haut_${h.outfit}`, SKIN[h.skin]], [`${d}augen`, EYES[h.eyes]], [`${d}kleidung_${h.outfit}`, CLOTHES[h.outfitColor]], [`${d}haare_${h.hair}_vorn`, HAIR_COLORS[h.hairColor]], ...(h.extra === 'nichts' ? [] : [[`${d}extra_${h.extra}`, HAIR_COLORS[h.hairColor]]])];
-const keyOf = (h) => [h.skin, h.hair, h.hairColor, h.eyes, h.outfit, h.outfitColor, h.extra].join();
+const layersOf = (h, d) => [[`${d}haare_${h.hair}_hinten`, HAIR_COLORS[h.hairColor]], [`${d}haut_${h.outfit}`, SKIN[h.skin]], [`${d}augen${h.figur === 'm' ? '_m' : ''}`, EYES[h.eyes]], [`${d}kleidung_${h.outfit}`, CLOTHES[h.outfitColor]], [`${d}haare_${h.hair}_vorn`, HAIR_COLORS[h.hairColor]], ...(h.extra === 'nichts' ? [] : [[`${d}extra_${h.extra}`, HAIR_COLORS[h.hairColor]]])];
+const keyOf = (h) => [h.figur === 'm', h.skin, h.hair, h.hairColor, h.eyes, h.outfit, h.outfitColor, h.extra].join();
 const colored = new Map(), looks = new Map();
 /** Eingefärbter Ausschnitt einer Ebene. Zuletzt benutzte bleiben im Zwischenspeicher. */
 function layer(name, color, cell) {

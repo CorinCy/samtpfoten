@@ -8,12 +8,12 @@ import { PRIZES, Wahl } from './wahl.js';
 import { Schnee } from './schnee.js';
 
 export const GAMES = {
-  fische: { name: 'Fischregen', time: 30, how: 'Zieh deine Figur nach links und rechts. Deine Katze fängt die Fische im Korb. Goldfische zählen dreifach, alte Stiefel kosten zwei Punkte.', unit: 'Punkte', coins: (s) => Math.min(150, s * 3) },
+  fische: { name: 'Fischregen', time: 30, how: 'Zieh deine Figur nach links und rechts. Dein Veli fängt die Fische im Korb. Goldfische zählen dreifach, alte Stiefel kosten zwei Punkte.', unit: 'Punkte', coins: (s) => Math.min(150, s * 3) },
   lauf: { name: 'Wollknäuel-Lauf', time: 40, how: 'Tippe zum Springen, tippe in der Luft noch einmal für den Doppelsprung. Sammle Wollknäuel und bleib mit deinen drei Herzen auf den Pfoten.', unit: 'Wollknäuel', coins: (s) => Math.min(150, s * 5) },
-  streicheln: { name: 'Streichelzeit', time: 30, how: 'Streichle deine Katze mit dem Finger, solange sie schnurrt. Legt sie die Ohren an, sofort loslassen, sonst verliert sie die Laune.', unit: 'Schnurrherzen', coins: (s) => Math.min(150, s * 15) },
-  takt: { name: 'Pfotentakt', how: 'Störenfriede hüpfen im Takt der Musik auf dein Katzenteam zu. Tippe genau dann, wenn einer auf der roten Spalte landet.', note: `${LEVELS} Level, alle fünf wartet ein Endgegner.` },
+  streicheln: { name: 'Streichelzeit', time: 30, how: 'Streichle dein Veli mit dem Finger, solange es schnurrt. Legt es die Ohren an, sofort loslassen, sonst verliert es die Laune.', unit: 'Schnurrherzen', coins: (s) => Math.min(150, s * 15) },
+  takt: { name: 'Pfotentakt', how: 'Störenfriede hüpfen im Takt der Musik auf dein Team zu. Tippe genau dann, wenn einer auf der roten Spalte landet.', note: `${LEVELS} Level, alle fünf wartet ein Endgegner.` },
   wahl: { name: 'Katzenwahl', how: 'Acht Katzen, drei Runden. Gib deiner Kandidatin schnell, was sie sich wünscht, und sammle so Stimmen. Fähnchen verdoppeln fünf Sekunden lang alles. Liegst du zurück, hilft der Aufholbonus.', note: `Bis zu ${PRIZES.at(-1)} Pawli für den Wahlsieg.` },
-  schnee: { name: 'Schneeballschlacht', how: 'Hinter dem Wall bist du sicher. Zum Werfen muss deine Katze kurz aufstehen, triff die andere, solange sie draußen ist. Eine Finte aus Schneestaub lockt sie heraus und macht deinen nächsten Wurf schneller, erst danach geht die nächste Finte.', note: 'Drei Leben für jede Katze. Fünf Treffer auf den Wall reißen ihn ein.' },
+  schnee: { name: 'Schneeballschlacht', how: 'Hinter dem Wall bist du sicher. Zum Werfen muss dein Veli kurz aufstehen, triff das andere, solange es draußen ist. Eine Finte aus Schneestaub lockt es heraus und macht deinen nächsten Wurf schneller, erst danach geht die nächste Finte.', note: 'Drei Leben für jede Seite. Fünf Treffer auf den Wall reißen ihn ein.' },
 };
 const W = 400; // logische Breite, die Höhe folgt dem Bildschirm
 const at = (g, x, y, s, f) => { g.save(); g.translate(x, y); g.scale(s, s); f(); g.restore(); };

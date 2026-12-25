@@ -50,7 +50,7 @@ export function claimFest(state, now) {
   const ticket = !state.gotTickets.includes(FEST.ticket); if (ticket) { state.gotTickets.push(FEST.ticket); state.tickets++; }
   return { coins: FEST.coins, ticket };
 }
-/** Pfotenticket gegen eine 5-Sterne-Katze eintauschen. Liefert dasselbe wie eine Ziehung oder null */
+/** Pfotenticket gegen ein Veli mit 5 Sternen eintauschen. Liefert dasselbe wie eine Ziehung oder null */
 export function redeem(state, id) {
   if (state.tickets < 1 || CAT[id]?.r !== 5) return null;
   state.tickets--; const own = state.cats[id], refund = own ? REFUND[5] : 0;
@@ -58,8 +58,8 @@ export function redeem(state, id) {
   state.coins += refund; return { id, isNew: !own, refund };
 }
 
-/* Fährten-Dienst: Eine Katze sammelt 24 Stunden lang die Hälfte der Pawli ein. Auf der Wiese übernimmt das js/world.js,
-   ohne Spieler zählt die Uhr: Alle 5 Minuten taucht ein Pawli auf, jeder zweite landet bei der Katze. */
+/* Fährten-Dienst: Ein Veli sammelt 24 Stunden lang die Hälfte der Pawli ein. Auf der Wiese übernimmt das js/world.js,
+   ohne Spieler zählt die Uhr: Alle 5 Minuten taucht ein Pawli auf, jeder zweite landet beim Veli. */
 export const SCOUT = { hours: 24, find: 10 * 60e3, coin: 5, love: 2 * 3600e3 };
 export function startScout(state, id, now) { const t = +now; state.scout = { id, from: t, until: t + SCOUT.hours * 3600e3, finds: 0, love: 0, sum: 0 }; }
 /** Gutschreiben, was seit dem letzten Mal dazukam. Liefert { coins, heart, done, id, sum } oder null ohne Dienst */

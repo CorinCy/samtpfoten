@@ -4,7 +4,7 @@ import { HEART, blob, bubble, dot, label, line, shade } from './draw/pen.js';
 import * as S from './draw/scene.js';
 import { WELT } from './sprite-index.js';
 import { Schlitten } from './schlitten.js';
-import { ACTIONS, Scene, above, actionsFor, wishBubble } from './interact.js';
+import { ACTIONS, STAR_ACTS, Scene, above, actionsFor, wishBubble } from './interact.js';
 
 export const MAP = { w: 1300, h: 1720 };
 const MAX_COINS = 12, HS = 0.78, CS = 0.52, SPEED = 152;
@@ -164,7 +164,7 @@ export class World {
 
   /* ---------- Interaktionen ---------- */
   /** Katze auswählen (oder null): sie bleibt stehen, die Knöpfe erscheinen */
-  select(cat) { if (this.selected === cat) return; this.selected = cat; if (cat) load([...new Set([...actionsFor(this.theme, true).map((k) => `welt/${ACTIONS[k].icon}`), 'welt/geschenkauf', 'welt/geist', 'welt/blatt'])]); this.onSelect?.(cat); }
+  select(cat) { if (this.selected === cat) return; this.selected = cat; if (cat) load([...new Set([...actionsFor(this.theme, true).map((k) => `welt/${ACTIONS[k].icon}`), ...(STAR_ACTS[cat.id] ? [`welt/${STAR_ACTS[cat.id].icon}`] : []), 'welt/geschenk', 'welt/geschenkauf', 'welt/geist', 'welt/blatt'])]); this.onSelect?.(cat); }
   get buddy() { return this.cats[0]; }
   act(kind, cat, trick) {
     if (this.scene) return;
@@ -316,7 +316,7 @@ export class World {
     if (this.scene) { this.scene.update(dt); if (this.scene?.done) this.endScene(true); }
     if (this.selected && !this.scene && this.selected !== this.buddy && Math.hypot(this.selected.x - h.x, this.selected.y - h.y) > 330) this.select(null);
     this.shift += ((this.selected && !this.scene ? (this.panel ?? 184) / 2 / (this.zoom || 1) : 0) - this.shift) * Math.min(1, dt * 6);
-    if (!this.scene && (this.wishTimer -= dt) < 0) { if (this.wish) { this.wish = null; this.wishTimer = 35 + Math.random() * 30; } else { const l = actionsFor(this.theme, true).filter((k) => !['huckepack', 'suchen'].includes(k)); this.wish = l[Math.floor(Math.random() * l.length)]; load([`welt/${ACTIONS[this.wish].icon}`]); this.wishTimer = 45; } }
+    if (!this.scene && (this.wishTimer -= dt) < 0) { if (this.wish) { this.wish = null; this.wishTimer = 35 + Math.random() * 30; } else { const l = actionsFor(this.theme, true, CAT[this.buddy?.id]).filter((k) => !['huckepack', 'suchen'].includes(k)); this.wish = l[Math.floor(Math.random() * l.length)]; load([`welt/${(this.wish === 'extra' ? STAR_ACTS[this.buddy.id] : ACTIONS[this.wish]).icon}`]); this.wishTimer = 45; } }
     this.near = this.bench ? null : STATIONS.find((s) => Math.hypot(s.at[0] - h.x, s.at[1] - h.y) < 80) ?? null;
     this.nearBench = this.bench || this.near ? null : BENCHES.find((b) => Math.hypot(b.x - h.x, (b.front - h.y) * 1.4) < 62) ?? null;
     this.cats.forEach((c, i) => {
@@ -380,16 +380,19 @@ export class World {
     for (const q of this.coins) if (seen(q, 30)) list.push({ y: q.y, f: () => at(q.x, q.y, () => { shadow(g, 0, 2, 12); g.translate(0, -20 + Math.sin(t * 3 + q.o) * 3); g.rotate(Math.sin(t * 1.7 + q.o) * 0.1); prop(g, 'pawli', 0.36); }) });
     for (const q of this.left) if (seen(q, 60)) list.push({ y: q.y, f: () => at(q.x, q.y, () => { shadow(g, 0, 0, 24); prop(g, q.n, 0.78); }) });
     const sc = this.scene;
-    if (sc?.phase === 'do') list.push({ y: sc.cat.y, f: () => at(sc.cat.x, sc.cat.y - (sc.cat.spot?.[2] ?? 0), () => { sc.back(g, t); this.actor(g, sc, t); }) });
+    if (sc?.phase === 'do') list.push({ top: 1, y: sc.cat.y, f: () => at(sc.cat.x, sc.cat.y - (sc.cat.spot?.[2] ?? 0), () => { sc.back(g, t); this.actor(g, sc, t); }) });
     for (const q of this.cats) if (seen(q, 90) && !(sc?.phase === 'do' && sc.cat === q) && !(this.riding && q === this.buddy)) list.push({ y: q.y, f: () => at(q.x, q.y - (q.spot?.[2] ?? 0), () => { const cat = CAT[q.id]; shadow(g, 0, 0, TYPES[cat.type].w, q.spot ? 0.14 : 0.24); if (q.moving) drawCatWalk(g, cat, q); else drawCat(g, cat, { t: t + q.id.length, mood: q.happy > 0 ? 'happy' : '', pose: q.happy > 0 ? '' : q.rest, idle: !q.rest, dir: q.dir < 0 ? -1 : 1 }); }, CS) });
-    list.push({ y: h.y, f: () => at(h.x, h.y - (h.lift ?? 0), () => { if (!h.lift) shadow(g, 0, 0, 27); const sit = !!this.bench?.sat, acting = sc?.phase === 'do' && !h.moving && !sc.def.roam; drawHero(g, this.state.hero, { t, phase: h.phase, moving: h.moving, face: sit ? 0 : acting ? -sc.side : h.dir, arms: acting ? sc.arms : this.bench?.jump && !sit ? 'cheer' : '', sit, mood: sit && (this.buddy?.happy > 0 || this.buddy?.rest === 'sleep') ? 'happy' : '' });
+    list.push({ top: 1, y: h.y, f: () => at(h.x, h.y - (h.lift ?? 0), () => { if (!h.lift) shadow(g, 0, 0, 27); const sit = !!this.bench?.sat, acting = sc?.phase === 'do' && !h.moving && !sc.def.roam; drawHero(g, this.state.hero, { t, phase: h.phase, moving: h.moving, face: sit ? 0 : acting ? -sc.side : h.dir, arms: acting ? sc.arms : this.bench?.jump && !sit ? 'cheer' : '', sit, mood: sit && (this.buddy?.happy > 0 || this.buddy?.rest === 'sleep') ? 'happy' : '' });
       if (this.riding) { const c = CAT[this.buddy.id], b = h.moving ? Math.abs(Math.sin(h.phase)) * 3 : Math.sin(t * 2.2) * 0.8; g.translate(0, -112 - b); g.scale(0.62, 0.62); drawCat(g, c, h.moving && Math.abs(h.dir) < 4 ? { t, pose: 'side', dir: h.dir < 0 ? -1 : 1 } : { t, pose: Math.abs(h.dir) > 2 ? 'back' : '', mood: this.buddy.happy > 0 ? 'happy' : '' }); } }, HS) });
-    if (sc?.phase === 'do') list.push({ y: Math.max(sc.cat.y, h.y) + 1, f: () => at(sc.cat.x, sc.cat.y - (sc.cat.spot?.[2] ?? 0), () => sc.front(g, t)) });
+    if (sc?.phase === 'do') list.push({ top: 1, y: Math.max(sc.cat.y, h.y) + 1, f: () => at(sc.cat.x, sc.cat.y - (sc.cat.spot?.[2] ?? 0), () => sc.front(g, t)) });
     if (this.selected && !sc && !(this.riding && this.selected === this.buddy)) { const b = this.selected; list.push({ y: b.y - 0.5, f: () => { g.globalAlpha = 0.75; g.strokeStyle = '#fff3c4'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(b.x, b.y - (b.spot?.[2] ?? 0) + 1, 26 + Math.sin(t * 5) * 2, 9, 0, 0, 7); g.stroke(); g.globalAlpha = 1; } }); }
-    list.sort((a, b) => a.y - b.y).forEach((o) => o.f());
+    // Färbt eine Fähigkeit die Wiese ein, bleiben Veli und Figur hell und kommen danach
+    const dim = sc?.phase === 'do' && sc.tint; list.sort((a, b) => a.y - b.y); for (const o of list) if (!(dim && o.top)) o.f();
     this.sleigh.draw(g);
+    if (dim) { g.globalAlpha = sc.fade; g.fillStyle = sc.tint; g.fillRect(cx, cy, vw, vh); g.globalAlpha = 1; for (const o of list) if (o.top) o.f(); }
     this.mood(g, t, cx, cy, vw, vh);
-    if (this.wish && !sc && this.buddy) { const b = this.buddy, k = b.id && CAT[b.id].type === 'smol' ? 48 : 66; at(this.riding ? h.x + 34 : b.x, (this.riding ? h.y - 128 : b.y - k) + Math.sin(t * 2.6) * 2, () => wishBubble(g, this.wish, t)); }
+    if (sc?.phase === 'do' && sc.def.sky) at(sc.cat.x, sc.cat.y, () => sc.def.sky(sc, g, t));
+    if (this.wish && !sc && this.buddy) { const b = this.buddy, k = b.id && CAT[b.id].type === 'smol' ? 48 : 66; at(this.riding ? h.x + 34 : b.x, (this.riding ? h.y - 128 : b.y - k) + Math.sin(t * 2.6) * 2, () => wishBubble(g, this.wish, t, b.id)); }
     for (const s of STATIONS) { const d = Math.hypot(s.at[0] - h.x, s.at[1] - h.y); if (d > 300 || !seen(s, 60)) continue; at(s.x, s.y - s.top - 8 + Math.sin(t * 2.2) * 2, () => { g.font = '700 15px "Baloo 2"'; const q = this.state.scout, name = s.id === 'faehrte' && q ? `${CAT[q.id].name} ist auf Fährte` : s.name, w = g.measureText(name).width + 24, y = s.y - s.top - 8, hides = Math.abs(s.x - h.x) < w / 2 + 20 && y > h.y - 104 && y - 34 < h.y - 34; g.globalAlpha = Math.min(1, (300 - d) / 70) * (hides ? 0.25 : 1); bubble(g, 0, 0, w, 26, this.near === s ? '#ffe7a0' : '#fffaf0'); g.textAlign = 'center'; g.fillStyle = '#44303f'; g.fillText(name, 0, -15.5); }); }
     for (const p of this.pops) if (p.t > 0) at(p.x, p.y - p.t * 34, () => { g.globalAlpha = 1 - p.t ** 2; if (p.kind === 'heart') { g.scale(0.7, 0.7); blob(g, HEART, '#f0647f', 2.2); } else label(g, p.text ?? '+5', 0, 0, 20, p.kind === 'scout' ? '#bdf0c8' : '#ffe08a'); });
     g.setTransform(dpr, 0, 0, dpr, 0, 0);

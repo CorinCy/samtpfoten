@@ -2,7 +2,7 @@ import { CATS, CAT, FEATURED_SHARE, PITY, PRICE, RATES, REFUND } from './data.js
 
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
-/** Ein Wunsch. pity = Wünsche auf diesem Banner seit der letzten 5-Sterne-Katze. */
+/** Ein Wunsch. pity = Wünsche auf diesem Banner seit der letzten 5-Sterne-Veli. */
 export function rollOne(banner, pity, { rng = Math.random, minRarity = 3 } = {}) {
   const x = rng();
   let r = pity + 1 >= PITY || x < RATES[5] ? 5 : x < RATES[5] + RATES[4] ? 4 : 3;
@@ -13,7 +13,7 @@ export function rollOne(banner, pity, { rng = Math.random, minRarity = 3 } = {})
   return { id: pick(pool, rng).id, pity: r === 5 ? 0 : pity + 1 };
 }
 
-/** Zieht 1 oder 10 Katzen und verändert den Spielstand. null, wenn das Geld nicht reicht. */
+/** Zieht 1 oder 10 Veli und verändert den Spielstand. null, wenn das Geld nicht reicht. */
 export function pull(state, banner, count, rng = Math.random) {
   const cost = count === 10 ? PRICE.ten : PRICE.one * count;
   if (state.coins < cost) return null;
