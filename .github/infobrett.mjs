@@ -42,8 +42,9 @@ export function nachricht(issue) {
 /** Formular-Einträge des Besitzers, neueste zuerst. Pull Requests und freie Einträge zählen nicht */
 export const gueltig = (issues, owner) => issues.filter((q) => !q.pull_request && q.state === 'open' && q.user?.login === owner && 'Text' in felder(q.body) && 'Kurztext' in felder(q.body)).sort((a, b) => b.number - a.number);
 
-async function holen(url, ziel) {
-  if (!HOST.test(url)) throw new Error('Ein Bild liegt nicht bei GitHub. Zieh es direkt in das Feld.');
+export async function holen(url, ziel) {
+  // Neben hochgeladenen Bildern sind auch Bilder aus diesem Repo erlaubt
+  if (!HOST.test(url) && !url.startsWith(`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY}/main/`)) throw new Error('Ein Bild liegt nicht bei GitHub. Zieh es direkt in das Feld.');
   const r = await fetch(url, { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(`Ein Bild ließ sich nicht laden (${r.status}).`);
   const d = Buffer.from(await r.arrayBuffer()); if (d.length > 25e6) throw new Error('Ein Bild ist größer als 25 MB.');
   const kopf = d.subarray(0, 4).toString('latin1'), art = Object.entries(ART).find(([k]) => kopf.startsWith(k))?.[1]; if (!art) throw new Error('Ein Bild ist weder PNG, JPG, GIF noch WebP.');
