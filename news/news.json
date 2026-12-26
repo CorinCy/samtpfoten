@@ -1,5 +1,18 @@
 [
  {
+  "id": "2026-12-26-quests",
+  "ab": "2026-12-26",
+  "art": "Neu",
+  "titel": "Schnurrende Nacht und tägliche Quests",
+  "kurz": "Santa Schnurr hat Geschenke verloren, und jeden Tag warten drei Aufgaben.",
+  "bild": "news/bilder/nacht.png",
+  "text": [
+   "Santa Schnurr sitzt neben dem Pavillon und ist untröstlich: Fünf Geschenke sind vom Schlitten gefallen. Hilf ihm im neuen Paralog „Schnurrende Nacht“, solange auf der Wiese Weihnachten ist.",
+   "Unter deinem Profil findest du ab jetzt das Quest-Symbol. Jeden Tag gibt es drei Aufgaben mit je 100 Pawli. Schaffst du alle, bekommst du abwechselnd 400 Pawli oder eine Glanz-Ladung.",
+   "Dazu kommen zwei Glanz-Tricks: „Let it snow“ gibt es im Laden, „Glöckchen“ als Dank von Santa Schnurr."
+  ]
+ },
+ {
   "id": "2026-12-26-veluo",
   "ab": "2026-12-26",
   "art": "Neu",

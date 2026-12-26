@@ -5,7 +5,7 @@ const KEY = 'samtpfoten-save-v1';
 export const newState = () => ({
   v: 1, hero: null, coins: 1000, cats: { [STARTER]: { n: 1, bond: 0 } }, companion: STARTER,
   pity: {}, pulls: 0, lastDaily: '', best: {}, takt: 0, stars: {}, hard: false, team: [], resort: { items: [['korb', 1, 2], ['napf', 4, 3]], store: {}, guests: [], day: '', taps: 0 }, theme: 'auto', sound: true, music: true, gift: '', wear: [],
-  boni: {}, tickets: 0, gotTickets: [], news: [], scout: null, glanz: { own: [], charge: 0, cats: {} }, photo: '', quests: {},
+  boni: {}, tickets: 0, gotTickets: [], news: [], scout: null, glanz: { own: [], charge: 0, cats: {} }, photo: '', quests: {}, tag: null, bonusArt: '', gruss: '', brettTag: '',
 });
 
 /** Ältere Stände: Kleidung und Farblisten haben sich geändert */
@@ -90,7 +90,7 @@ export function addBond(state, id, n) {
 /* Glanz-Tricks: own freigeschaltete Tricks, charge Glanz-Ladungen für alle Tricks, cats gelernte Tricks je Veli */
 export const taught = (state, id) => state.glanz.cats[id] ?? [];
 /** Verdiente, aber noch nicht freigeschaltete Belohnungen */
-export const glanzDue = (state) => Object.keys(GLANZ).filter((k) => { const q = GLANZ[k]; return !state.glanz.own.includes(k) && (q.level ? state.takt >= q.level : !!q.theme && CATS.every((c) => c.theme !== q.theme || state.cats[c.id])); });
+export const glanzDue = (state) => Object.keys(GLANZ).filter((k) => { const q = GLANZ[k]; return !state.glanz.own.includes(k) && (q.quest ? (state.quests[q.quest]?.step ?? 0) >= q.step : q.level ? state.takt >= q.level : !!q.theme && CATS.every((c) => c.theme !== q.theme || state.cats[c.id])); });
 /** Freischalten bringt eine Ladung mit. false, wenn der Trick schon da ist */
 export function unlockGlanz(state, key) { if (!GLANZ[key] || state.glanz.own.includes(key)) return false; state.glanz.own.push(key); state.glanz.charge++; return true; }
 export function buyGlanz(state, key) { const p = GLANZ[key]?.price; if (!p || state.coins < p || !unlockGlanz(state, key)) return false; state.coins -= p; return true; }

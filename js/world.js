@@ -1,11 +1,11 @@
 import { CAT, THEMES, TYPES } from './data.js';
 import { SNOWY, WALK, catStride, dirOf, drawCat, drawCatWalk, drawHero, load, prop, shadow } from './sprites.js';
-import { HEART, blob, bubble, dot, label, line, shade } from './draw/pen.js';
+import { HEART, blob, bubble, dot, label, line, shade, starPath } from './draw/pen.js';
 import * as S from './draw/scene.js';
 import { WELT } from './sprite-index.js';
 import { Schlitten } from './schlitten.js';
 import { taught } from './save.js';
-import { ACTIONS, STAR_ACTS, Scene, above, actionsFor, wishBubble } from './interact.js';
+import { ACTIONS, STAR_ACTS, Scene, above, actionsFor, glitter, shine, wishBubble } from './interact.js';
 
 export const MAP = { w: 1300, h: 1720 };
 const MAX_COINS = 12, HS = 0.78, CS = 0.52, SPEED = 152;
@@ -26,7 +26,7 @@ export const STATIONS = [
 // Bänke: Standort, Sitzplätze für Figur und Begleitung [x, Sitzhöhe], Sortiertiefe y, Platz davor (Abstand nach unten)
 export const BENCHES = [
   ...[[440, 620], [860, 600], [830, 1470]].map(([x, y]) => ({ x, y, seats: [[x - 21, 4], [x + 22, 25]], depth: y + 2, front: y + 36, box: [50, 62] })),
-  { x: 1066, y: 1066, seats: [[1012, 14], [1112, 35]], depth: 1070, front: 1100, box: [80, 100] },
+  { id: 'laube', x: 1066, y: 1066, seats: [[1012, 14], [1112, 35]], depth: 1070, front: 1100, box: [80, 100] },
 ];
 // Kreise, durch die man nicht laufen kann: x, y, Radius
 const SOLID = [[570, 392, 52], [650, 384, 60], [730, 392, 52], [650, 882, 66], [212, 688, 62], [262, 688, 74], [312, 688, 62], [950, 754, 15], [1110, 754, 15], [950, 1258, 48], [1020, 1250, 52], [1090, 1258, 48], [650, 1392, 34], [1030, 440, 56], [350, 1426, 34], [400, 1426, 36], [450, 1426, 34], [748, 1004, 34], [232, 456, 34], [288, 456, 34], [326, 466, 18]];
@@ -44,29 +44,39 @@ const SPOTS = [[830, 1013, 31, 'side'], [384, 703, 31, 'side'], [905, 1423, 31, 
 const fade = (g, c, r) => { const n = parseInt(c.slice(1), 16), v = `${n >> 16},${(n >> 8) & 255},${n & 255}`, m = g.createRadialGradient(0, 0, 0, 0, 0, r); m.addColorStop(0, `rgba(${v},1)`); m.addColorStop(0.6, `rgba(${v},.45)`); m.addColorStop(1, `rgba(${v},0)`); return m; };
 
 export class World {
-  constructor(canvas, { state, onStation, onCoin, onPet, onSelect, onScene, onRest, onScout, onPurr, sound }) {
-    Object.assign(this, { canvas, state, onStation, onCoin, onPet, onSelect, onScene, onRest, onScout, onPurr, sound });
+  constructor(canvas, { state, onStation, onCoin, onPet, onSelect, onScene, onRest, onScout, onPurr, onDoze, onGift, onQuiet, sound }) {
+    Object.assign(this, { canvas, state, onStation, onCoin, onPet, onSelect, onScene, onRest, onScout, onPurr, onDoze, onGift, onQuiet, sound });
     this.g = canvas.getContext('2d');
     this.hero = { x: 650, y: 1040, dir: 0, turn: 0, phase: 0, moving: false };
     this.keys = new Set(); this.stick = null; this.target = null; this.near = null;
     this.coins = []; this.pops = []; this.cats = []; this.t = 0; this.coinTimer = 0;
     this.scene = null; this.bench = null; this.selected = null; this.riding = false; this.wish = null; this.wishTimer = 14; this.shift = 0; this.left = []; this.sleigh = new Schlitten();
+    this.npcs = []; this.talk = new Set(); this.care = new Set(); this.guests = []; this.gifts = []; this.treat = null; this.show = null;
     this.input();
   }
 
-  /** Gesprächspartner auf der Wiese: { id, name, x, y, mark } oder null. talk: Veli, die gerade angesprochen werden können */
-  setNpc(n, talk = []) {
-    this.npc = n && { ...n, npc: n.id, id: 'npc', label: 'Ansprechen', at: [n.x, n.y + 34], top: 66 }; this.talk = new Set(talk); if (n) load([`katzen/${n.id}`]);
-    this.solid = this.solid.filter((c) => !c.npc); if (n) this.solid.push(Object.assign([n.x, n.y - 4, 12], { npc: 1 }));
+  /**
+   * Was Quests und Paraloge auf die Wiese stellen.
+   * npcs: Gesprächspartner { quest, id, name, x, y, mark }, talk: Veli, die gerade angesprochen werden können, care: Veli mit einer Tagesquest,
+   * guests: Veli, die auf jeden Fall unterwegs sind, gifts: verlorene Geschenke { quest, i, x, y }, treat: Geschenk zum Öffnen { quest, x, y }
+   */
+  setQuests({ npcs = [], talk = [], care = [], guests = [], gifts = [], treat = null }) {
+    this.npcs = npcs.map((n) => ({ ...n, npc: n.id, id: `npc:${n.quest}`, label: 'Ansprechen', at: [n.x, n.y + 34], top: 66 })); this.talk = new Set(talk); this.care = new Set(care); this.guests = guests; this.gifts = gifts;
+    this.treat = treat && { ...treat, id: `treat:${treat.quest}`, name: 'Ein Geschenk für dich', label: 'Geschenk öffnen', at: [treat.x, treat.y + 30], top: 62 };
+    if (this.show && !this.care.has(this.show)) this.show = null; load([...npcs.map((n) => `katzen/${n.id}`), 'welt/aufgabe', ...(gifts.length || treat ? ['welt/geschenk', 'welt/geschenkauf'] : [])]); this.block();
   }
-  get places() { return this.npc ? [this.npc, ...STATIONS] : STATIONS; }
+  /** Um Gesprächspartner und Geschenk läuft man herum */
+  block() { this.solid = this.solid.filter((c) => !c.quest); for (const q of [...this.npcs, ...(this.treat ? [this.treat] : [])]) this.solid.push(Object.assign([q.x, q.y - 4, 12], { quest: 1 })); }
+  get places() { return [...this.npcs, ...(this.treat ? [this.treat] : []), ...STATIONS]; }
+  /** Begleitung auf der Wiese. Wartet sie gerade selbst als Hauptperson eines Paralogs, springt dessen Mimi ein */
+  get lead() { const id = this.state.companion, n = this.npcs.find((q) => q.npc === id); return n ? n.guide : id; }
 
   setTheme(id) {
     if (this.theme === id) return;
     this.theme = id; this.th = THEMES[id]; this.light = LIGHT[id] ?? LIGHT.alltag;
     this.weather = new S.Weather(this.th.fall);
     load([...S.themeSprites(id), 'welt/stern', 'welt/pawli', 'welt/picknick', 'welt/kissen', ...SNOWY.map((n) => `welt/${this.th.snow ? 'schnee/' : ''}${n}`)]);
-    this.standUp(); this.build(); if (this.npc) this.solid.push(Object.assign([this.npc.x, this.npc.y - 4, 12], { npc: 1 })); this.left = []; this.wish = null; this.endScene(false); this.select(null);
+    this.standUp(); this.build(); this.block(); this.left = []; this.wish = null; this.endScene(false); this.select(null);
   }
 
   build() {
@@ -205,7 +215,7 @@ export class World {
       h.x = b.from[0] + (hx - b.from[0]) * k; h.y = b.from[1] + (b.depth - b.from[1]) * k; h.lift = hl * k + Math.sin(k * Math.PI) * 16;
       if (k >= 1) { b.sat = true; b.t = 0; this.sound?.('place'); } return;
     }
-    if (c?.spot && !c.jump && !this.scene) { b.rest = (b.rest ?? 0) + dt; c.rest = b.rest > 14 ? 'sleep' : ''; if (b.rest > (b.next ?? 5)) { b.next = b.rest + 12; for (let i = 0; i < 3; i++) this.pops.push({ x: (hx + c.x) / 2 - 10 + i * 10, y: b.depth - 96, t: -i * 0.15, kind: 'heart' }); this.onRest?.(c.id); } }
+    if (c?.spot && !c.jump && !this.scene) { b.rest = (b.rest ?? 0) + dt; if (b.rest > 14 && c.rest !== 'sleep') this.onDoze?.(c.id, b.id); c.rest = b.rest > 14 ? 'sleep' : ''; if (b.rest > (b.next ?? 5)) { b.next = b.rest + 12; for (let i = 0; i < 3; i++) this.pops.push({ x: (hx + c.x) / 2 - 10 + i * 10, y: b.depth - 96, t: -i * 0.15, kind: 'heart' }); this.onRest?.(c.id); } }
   }
   /** Begleitung auf dem Weg zu ihrem Platz. true, solange die Bank sie steuert */
   benchCat(c, dt) {
@@ -217,7 +227,7 @@ export class World {
     this.walk(c, dx / d, dy / d, 130, dt); c.moving = true; c.rest = ''; return true;
   }
   endScene(finished) {
-    const s = this.scene; if (!s) return; this.scene = null; this.target = null; Object.assign(s.cat, { goal: null, wait: 3, rest: '', happy: finished ? 1.2 : 0 });
+    const s = this.scene; if (!s) return; this.scene = null; this.target = null; if (s.def.quiet) this.onQuiet?.(false); Object.assign(s.cat, { goal: null, wait: 3, rest: '', happy: finished ? 1.2 : 0 });
     // Nach einem Sprung kann die Katze in einem Hindernis stehen
     if (!s.cat.spot) for (const [x, y, r] of this.solid) { const ax = s.cat.x - x, ay = (s.cat.y - y) * 1.3, d = Math.hypot(ax, ay), m = r + 8; if (d < m && d > 0) { s.cat.x = x + (ax / d) * m; s.cat.y = y + (ay / d) * m / 1.3; } }
     this.onScene(s.kind, s.cat.id, s, finished);
@@ -232,14 +242,17 @@ export class World {
   /** Etwas bleibt auf der Wiese stehen, höchstens drei Stück */
   leave(n, x, y) { this.left.push({ n, x, y }); if (this.left.length > 3) this.left.shift(); }
 
+  /** Ein Pawli hüpft aus dem Geschenk und bleibt liegen, bis ihn jemand aufhebt */
+  toss(x, y) { const h = this.hero, ort = [[40, 14], [52, -8], [30, 34], [0, 40], [70, 20]].map(([a, b]) => [x + a, y + b]).find(([a, b]) => this.isFree(a, b, 10) && Math.hypot(a - h.x, b - h.y) > 60) ?? [x + 40, y + 14]; this.coins.push({ x: ort[0], y: ort[1], o: 0, hop: 1, from: [x, y] }); }
+
   /** Begleiterin folgt, bis zu sechs weitere Katzen streifen umher. */
   syncCats() {
-    const owned = Object.keys(this.state.cats).filter((id) => id !== this.state.companion);
-    const keep = this.cats.filter((c) => c.id !== this.state.companion && owned.includes(c.id)).map((c) => c.id);
+    const lead = this.lead, owned = Object.keys(this.state.cats).filter((id) => id !== lead && !this.npcs.some((n) => n.npc === id));
+    const keep = this.cats.filter((c) => c.id !== lead && owned.includes(c.id)).map((c) => c.id), must = this.guests.filter((id) => owned.includes(id));
     const newest = owned.reverse().filter((id) => !keep.includes(id));
-    const ids = [this.state.companion, ...[...newest, ...keep].slice(0, 6)]; if (this.guest && !ids.includes(this.guest)) ids[ids.length - 1] = this.guest; // im Paralog ist Mimi immer dabei
+    const ids = [lead, ...[...new Set([...must, ...newest, ...keep])].slice(0, 6)];
     load(ids.map((id) => `katzen/${id}`));
-    if (this.buddy?.id !== this.state.companion) { this.riding = false; this.wish = null; }
+    if (this.buddy?.id !== lead) { this.riding = false; this.wish = null; }
     this.cats = ids.map((id, i) => {
       const old = this.cats.find((c) => c.id === id); if (old) return old;
       let x = this.hero.x + 60, y = this.hero.y + 10;
@@ -279,7 +292,7 @@ export class World {
     this.select(null); const bench = BENCHES.find((b) => Math.abs(b.x - x) < b.box[0] && y < b.y + 6 && y > b.y - b.box[1]);
     if (this.bench) { const same = this.bench.x === bench?.x; this.standUp(); if (same) return; }
     if (bench) { this.sitDown(bench); return; }
-    const n = this.npc, st = n && Math.abs(n.x - x) < 40 && y < n.y + 16 && y > n.y - 84 ? n : STATIONS.find((s) => Math.abs(s.x - x) < 95 && y < s.y + 50 && y > s.y - s.top - 20);
+    const st = this.places.find((n) => (n.npc || n === this.treat) && Math.abs(n.x - x) < 40 && y < n.y + 16 && y > n.y - 84) ?? STATIONS.find((s) => Math.abs(s.x - x) < 95 && y < s.y + 50 && y > s.y - s.top - 20);
     if (st && this.near === st) { this.onStation(st.id); return; }
     this.target = st ? [...st.at] : [x, y];
   }
@@ -352,11 +365,19 @@ export class World {
         for (const [x, y, r] of this.solid) { const ax = c.x - x, ay = (c.y - y) * 1.3, q = Math.hypot(ax, ay), m = r + 6; if (q < m && q > 0) { c.x = x + (ax / q) * m; c.y = y + (ay / q) * m / 1.3; if (i) { c.goal = null; c.wait = 0.2; } break; } }
       }
     });
-    this.coins = this.coins.filter((c) => { if (c.auto && (c.auto -= dt) <= 0) { this.pops.push({ x: c.x, y: c.y - 40, t: 0, kind: 'scout' }); this.onScout?.(); return false; } if (Math.hypot(c.x - h.x, c.y - h.y) > 36) return true; this.pops.push({ x: c.x, y: c.y - 60, t: 0, kind: 'coin' }); this.onCoin(); return false; });
+    const got = !this.hold && this.gifts.find((q) => Math.hypot(q.x - h.x, q.y - h.y) < 40); if (got) { this.gifts = this.gifts.filter((q) => q !== got); for (let i = 0; i < 6; i++) this.pops.push({ x: got.x - 24 + i * 10, y: got.y - 30 - (i % 2) * 16, t: -i * 0.06, kind: 'star' }); this.onGift?.(got.quest, got.i); }
+    this.coins = this.coins.filter((c) => { if (c.hop > 0) { c.hop -= dt * 1.8; return true; } if (c.auto && (c.auto -= dt) <= 0) { this.pops.push({ x: c.x, y: c.y - 40, t: 0, kind: 'scout' }); this.onScout?.(); return false; } if (Math.hypot(c.x - h.x, c.y - h.y) > 36) return true; this.pops.push({ x: c.x, y: c.y - 60, t: 0, kind: 'coin' }); this.onCoin(); return false; });
     this.coinTimer += dt; if (this.coinTimer > 7) { this.coinTimer = 0; if (this.state.scout && (this.turn = !this.turn)) { this.dropCoin(); this.coins.at(-1).auto = 2.4; } else if (this.coins.length < MAX_COINS) this.dropCoin(); }
     this.sleigh.update(dt, this); const b = this.buddy; this.onPurr?.(this.scene?.kind === 'streicheln' && this.scene.phase === 'do' ? 'schnurren' : this.bench?.sat && b?.rest === 'sleep' ? 'schlaf' : '', this.scene?.cat.id ?? b?.id);
     for (const p of this.props) if (p.tall) { const over = h.y < p.y - 2 && p.y - h.y < p.tall * 0.86 && Math.abs(h.x - p.x) < p.wide; p.a += ((over ? 0.45 : 1) - p.a) * Math.min(1, dt * 9); }
     this.pops = this.pops.filter((p) => (p.t += dt) < 1);
+  }
+
+  /** Quest-Symbol über Veli, die heute etwas möchten. show: Dieses Veli wird gesucht, dann zeigt ein Pfeil am Bildrand zu ihm */
+  careMarks(g, at, t) {
+    const note = (x, y, s) => at(x, y, () => { bubble(g, 0, 0, 40, 42, '#ffe7a0'); g.translate(0, -21); prop(g, 'aufgabe', 0.58); }, s);
+    for (const q of this.cats) { if (!this.care.has(q.id) || q === this.selected) continue; const ride = this.riding && q === this.buddy, x = ride ? this.hero.x + 34 : q.x, y = (ride ? this.hero.y - 128 : q.y - 64 - (q.spot?.[2] ?? 0) - (this.talk.has(q.id) ? 30 : 0)) + Math.sin(t * 2.6) * 2, c = this.cam;
+      const inside = x > c.x + 10 && x < c.x + this.vw - 10 && y > c.y + 90 && y < c.y + this.vh - 30; if (inside) { note(x, y, 1); if (this.show === q.id) this.show = null; } else if (this.show === q.id) { const mx = c.x + this.vw / 2, my = c.y + this.vh / 2, dx = x - mx, dy = y - my, k = Math.min((this.vw / 2 - 40) / (Math.abs(dx) || 1), (this.vh / 2 - 130) / (Math.abs(dy) || 1)), px = mx + dx * k, py = my + dy * k; at(px, py, () => { g.rotate(Math.atan2(dy, dx)); g.translate(Math.sin(t * 5) * 3, 0); blob(g, new Path2D('M24 -11L38 0L24 11Z'), '#ffd978', 2); }); dot(g, px, py, 22, 22, '#ffe7a0', 2); at(px, py, () => prop(g, 'aufgabe', 0.56)); } }
   }
 
   /** Lichtstimmung über der fertigen Szene: Farbschleier, leuchtende Lampen, Glühwürmchen */
@@ -388,12 +409,13 @@ export class World {
     if (this.target) { g.globalAlpha = 0.6; dot(g, this.target[0], this.target[1], 12, 5, '#fff'); g.globalAlpha = 1; }
     const list = this.props.filter((p) => seen(p, p.low ? 40 : 150)).map((p) => ({ y: p.y, f: () => at(p.x, p.y, () => { if (p.tall) g.globalAlpha = p.a; prop(g, p.n); if (p.n.endsWith('brunnen')) { g.translate(0, -118 + Math.sin(t * 2) * 5); prop(g, 'stern', 0.9 + Math.sin(t * 3) * 0.05); } }, p.s * p.flip, p.s) }));
 
-    for (const q of this.coins) if (seen(q, 30)) list.push({ y: q.y, f: () => at(q.x, q.y, () => { shadow(g, 0, 2, 12); g.translate(0, -20 + Math.sin(t * 3 + q.o) * 3); g.rotate(Math.sin(t * 1.7 + q.o) * 0.1); prop(g, 'pawli', 0.36); }) });
+    for (const q of this.coins) if (seen(q, 30)) list.push({ y: q.y, f: () => at(q.hop > 0 ? q.x + (q.from[0] - q.x) * q.hop : q.x, q.hop > 0 ? q.y + (q.from[1] - q.y) * q.hop : q.y, () => { shadow(g, 0, 2, 12); g.translate(0, -20 - (q.hop > 0 ? Math.sin(q.hop * Math.PI) * 38 : 0) + Math.sin(t * 3 + q.o) * 3); g.rotate(Math.sin(t * 1.7 + q.o) * 0.1); prop(g, 'pawli', 0.36); }) });
     for (const q of this.left) if (seen(q, 60)) list.push({ y: q.y, f: () => at(q.x, q.y, () => { shadow(g, 0, 0, 24); prop(g, q.n, 0.78); }) });
+    const lost = this.treat ? [...this.gifts, this.treat] : this.gifts; for (const q of lost) if (seen(q, 60)) list.push({ y: q.y, f: () => at(q.x, q.y, () => { shadow(g, 0, 0, 24); prop(g, 'geschenk', 0.9 + Math.sin(t * 3) * 0.02); }) });
     const sc = this.scene;
     if (sc?.phase === 'do') list.push({ top: 1, y: sc.cat.y, f: () => at(sc.cat.x, sc.cat.y - (sc.cat.spot?.[2] ?? 0), () => { sc.back(g, t); this.actor(g, sc, t); }) });
     for (const q of this.cats) if (seen(q, 90) && !(sc?.phase === 'do' && sc.cat === q) && !(this.riding && q === this.buddy)) list.push({ y: q.y, f: () => at(q.x, q.y - (q.spot?.[2] ?? 0), () => { const cat = CAT[q.id]; shadow(g, 0, 0, TYPES[cat.type].w, q.spot ? 0.14 : 0.24); if (q.moving) drawCatWalk(g, cat, q); else drawCat(g, cat, { t: t + q.id.length, mood: q.happy > 0 ? 'happy' : '', pose: q.happy > 0 ? '' : q.rest, idle: !q.rest, dir: q.dir < 0 ? -1 : 1 }); }, CS) });
-    const np = this.npc; if (np && seen(np, 90)) list.push({ y: np.y, f: () => at(np.x, np.y, () => { shadow(g, 0, 0, TYPES[CAT[np.npc].type].w); const near = this.near === np, dx = h.x - np.x; drawCat(g, CAT[np.npc], { t, pose: near && Math.abs(dx) > 24 ? 'side' : '', dir: dx < 0 ? -1 : 1, idle: !near }); }, CS) });
+    for (const np of this.npcs) if (seen(np, 90)) list.push({ y: np.y, f: () => at(np.x, np.y, () => { shadow(g, 0, 0, TYPES[CAT[np.npc].type].w); const near = this.near === np, dx = h.x - np.x; drawCat(g, CAT[np.npc], { t, pose: near && Math.abs(dx) > 24 ? 'side' : '', dir: dx < 0 ? -1 : 1, idle: !near }); }, CS) });
     list.push({ top: 1, y: h.y, f: () => at(h.x, h.y - (h.lift ?? 0), () => { if (!h.lift) shadow(g, 0, 0, 27); const sit = !!this.bench?.sat, acting = sc?.phase === 'do' && !h.moving && !sc.def.roam; drawHero(g, this.state.hero, { t, phase: h.phase, moving: h.moving, face: sit ? 0 : acting ? -sc.side : h.dir, arms: acting ? sc.arms : this.bench?.jump && !sit ? 'cheer' : '', sit, mood: sit && (this.buddy?.happy > 0 || this.buddy?.rest === 'sleep') ? 'happy' : '' });
       if (this.riding) { const c = CAT[this.buddy.id], b = h.moving ? Math.abs(Math.sin(h.phase)) * 3 : Math.sin(t * 2.2) * 0.8; g.translate(0, -112 - b); g.scale(0.62, 0.62); drawCat(g, c, h.moving && Math.abs(h.dir) < 4 ? { t, pose: 'side', dir: h.dir < 0 ? -1 : 1 } : { t, pose: Math.abs(h.dir) > 2 ? 'back' : '', mood: this.buddy.happy > 0 ? 'happy' : '' }); } }, HS) });
     if (sc?.phase === 'do') list.push({ top: 1, y: Math.max(sc.cat.y, h.y) + 1, f: () => at(sc.cat.x, sc.cat.y - (sc.cat.spot?.[2] ?? 0), () => sc.front(g, t)) });
@@ -403,12 +425,13 @@ export class World {
     this.sleigh.draw(g);
     if (dim) { g.globalAlpha = sc.fade; g.fillStyle = sc.tint; g.fillRect(cx, cy, vw, vh); g.globalAlpha = 1; for (const o of list) if (o.top) o.f(); }
     this.mood(g, t, cx, cy, vw, vh);
+    for (const q of lost) if (seen(q, 90)) at(q.x, q.y, () => { shine(g, t, 0.75); glitter(g, t + q.x); });
     if (sc?.phase === 'do' && sc.def.sky) at(sc.cat.x, sc.cat.y, () => sc.def.sky(sc, g, t));
-    if (this.wish && !sc && this.buddy) { const b = this.buddy, k = b.id && CAT[b.id].type === 'smol' ? 48 : 66; at(this.riding ? h.x + 34 : b.x, (this.riding ? h.y - 128 : b.y - k) + Math.sin(t * 2.6) * 2, () => wishBubble(g, this.wish, t, b.id)); }
+    if (this.wish && !sc && this.buddy && !this.care.has(this.buddy.id)) { const b = this.buddy, k = b.id && CAT[b.id].type === 'smol' ? 48 : 66; at(this.riding ? h.x + 34 : b.x, (this.riding ? h.y - 128 : b.y - k) + Math.sin(t * 2.6) * 2, () => wishBubble(g, this.wish, t, b.id)); }
     // Zeichen für Gespräche: Ausrufezeichen über der Hauptperson, Pünktchen über Veli, die etwas dazu sagen können
-    if (!sc && !this.hold) { const hint = (x, y, text, w) => at(x, y + Math.sin(t * 3) * 2.5, () => { bubble(g, 0, 0, w, 25, '#ffe7a0'); g.font = '800 19px "Baloo 2"'; g.textAlign = 'center'; g.fillStyle = '#44303f'; g.fillText(text, 0, -13.5); }); if (np?.mark && seen(np, 60)) hint(np.x, np.y - 66 - (Math.hypot(np.at[0] - h.x, np.at[1] - h.y) < 300 ? 36 : 0), np.mark, 30); for (const q of this.cats) if (this.talk?.has(q.id) && q !== this.selected && !(this.riding && q === this.buddy) && seen(q, 40)) hint(q.x, q.y - 62 - (q.spot?.[2] ?? 0), '…', 34); }
+    if (!sc && !this.hold) { const hint = (x, y, text, w) => at(x, y + Math.sin(t * 3) * 2.5, () => { bubble(g, 0, 0, w, 25, '#ffe7a0'); g.font = '800 19px "Baloo 2"'; g.textAlign = 'center'; g.fillStyle = '#44303f'; g.fillText(text, 0, -13.5); }); for (const np of this.npcs) if (np.mark && seen(np, 60)) hint(np.x, np.y - 66 - (Math.hypot(np.at[0] - h.x, np.at[1] - h.y) < 300 ? 36 : 0), np.mark, 30); for (const q of this.cats) if (this.talk?.has(q.id) && q !== this.selected && !(this.riding && q === this.buddy) && seen(q, 40)) hint(q.x, q.y - 62 - (q.spot?.[2] ?? 0), '…', 34); this.careMarks(g, at, t); }
     for (const s of this.places) { const d = Math.hypot(s.at[0] - h.x, s.at[1] - h.y); if (d > 300 || !seen(s, 60)) continue; at(s.x, s.y - s.top - 8 + Math.sin(t * 2.2) * 2, () => { g.font = '700 15px "Baloo 2"'; const q = this.state.scout, name = s.id === 'faehrte' && q ? `${CAT[q.id].name} ist auf Fährte` : s.name, w = g.measureText(name).width + 24, y = s.y - s.top - 8, hides = Math.abs(s.x - h.x) < w / 2 + 20 && y > h.y - 104 && y - 34 < h.y - 34; g.globalAlpha = Math.min(1, (300 - d) / 70) * (hides ? 0.25 : 1); bubble(g, 0, 0, w, 26, this.near === s ? '#ffe7a0' : '#fffaf0'); g.textAlign = 'center'; g.fillStyle = '#44303f'; g.fillText(name, 0, -15.5); }); }
-    for (const p of this.pops) if (p.t > 0) at(p.x, p.y - p.t * 34, () => { g.globalAlpha = 1 - p.t ** 2; if (p.kind === 'heart') { g.scale(0.7, 0.7); blob(g, HEART, '#f0647f', 2.2); } else label(g, p.text ?? '+5', 0, 0, 20, p.kind === 'scout' ? '#bdf0c8' : '#ffe08a'); });
+    for (const p of this.pops) if (p.t > 0) at(p.x, p.y - p.t * 34, () => { g.globalAlpha = 1 - p.t ** 2; if (p.kind === 'heart') { g.scale(0.7, 0.7); blob(g, HEART, '#f0647f', 2.2); } else if (p.kind === 'star') blob(g, starPath(0, 0, 9), '#ffe58a', 1.6); else label(g, p.text ?? '+5', 0, 0, 20, p.kind === 'scout' ? '#bdf0c8' : '#ffe08a'); });
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.weather.draw(g, W, H, t, dt);
     if (this.stick?.drag) { const s = this.stick; dot(g, s.x, s.y, 48, 48, 'rgba(255,250,235,.35)'); dot(g, s.x + s.dx * 30, s.y + s.dy * 30, 24, 24, 'rgba(255,250,235,.92)', 1.8); }

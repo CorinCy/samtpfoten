@@ -23,6 +23,8 @@ function shape(g, t) {
 
 export class Schlitten {
   constructor() { this.wait = 25 + Math.random() * 45; this.on = false; }
+  /** Beim nächsten Bild losfliegen */
+  now() { if (!this.on) this.wait = 0; }
   update(dt, w) {
     if (!w.th?.xmas) { this.on = false; return; }
     if (!this.on) { if (!w.cam || (this.wait -= dt) > 0) return; this.on = true; this.t = 0; this.said = false; this.x = w.cam.x - W * 0.6; this.y = w.cam.y + w.vh * (0.42 + Math.random() * 0.24); w.sound?.('schellen'); return; }

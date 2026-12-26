@@ -2,6 +2,7 @@
 // Neue Interaktion: Eintrag in ACTIONS, Szene in SCENES und bei Bedarf eine Jahreszeit in SEASON.
 
 import { GLANZ } from './data.js';
+import { CAROL } from './sound.js';
 import { drawCat, drawCatWalk, prop, shadow } from './sprites.js';
 import { blob, bubble, dot, starPath } from './draw/pen.js';
 
@@ -35,6 +36,18 @@ export const tricksFor = (cat) => [{ name: 'Pfötchen', need: 0, len: 2 }, { nam
 const ease = (k) => k * k * (3 - 2 * k), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), arc = (k, h) => Math.sin(clamp(k) * Math.PI) * h;
 /** Katze nur oberhalb einer Kante zeigen, damit sie in Karton oder Laub steckt */
 const above = (g, y, fn) => { g.save(); g.beginPath(); g.rect(-90, y - 160, 180, 160); g.clip(); fn(); g.restore(); };
+
+/** Länge der Glöckchen-Melodie samt letztem Klang */
+const LIED = CAROL.takte * 6 * CAROL.achtel + 1;
+const TAU = Math.PI * 2, rnd = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }; // feste Zufallswerte je Teilchen
+const piece = (g, n, x, y, s, a = 0, rot = 0) => { if (a <= 0 || s <= 0) return; g.save(); g.globalAlpha *= Math.min(1, a); g.translate(x, y); g.rotate(rot); prop(g, n, s); g.restore(); };
+const beam = (g, x, y, r, c, a) => { if (a <= 0) return; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, a); const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); };
+/** Glühen und Glitzern hinter einem besonderen Geschenk, gezeichnet um seinen Fußpunkt */
+export function shine(g, t, a = 1) {
+  beam(g, 0, -24, 62 + Math.sin(t * 2.6) * 6, 'rgba(255,214,110,.85)', a); g.save(); g.translate(0, -24); g.globalCompositeOperation = 'lighter'; g.rotate(t * 0.35); for (let i = 0; i < 8; i++) { g.rotate(TAU / 8); g.globalAlpha = a * (i % 2 ? 0.16 : 0.28); g.fillStyle = '#ffe08a'; g.beginPath(); g.moveTo(-3, 0); g.lineTo(-9, -58); g.lineTo(9, -58); g.lineTo(3, 0); g.fill(); } g.restore();
+}
+/** Funkelnde Sterne davor */
+export function glitter(g, t) { for (let i = 0; i < 7; i++) { const u = (t * 0.55 + rnd(i)) % 1; g.globalAlpha = Math.sin(u * Math.PI); blob(g, starPath((rnd(i, 2) - 0.5) * 66, -6 - rnd(i, 3) * 52 - u * 10, 2.5 + 3.5 * Math.sin(u * Math.PI), 4, 0.3), '#fff6cf', 0); } g.globalAlpha = 1; }
 
 /* Szenen: len Dauer, step(s, dt, k) je Bild, draw(s, g, t) vor der Katze, back(s, g, t) dahinter.
    s.look: Haltung der Katze, s.arms: Haltung der Figur, s.at: Ort der Szene, s.side: Figur steht links (-1) oder rechts (1) */
@@ -93,6 +106,21 @@ const SCENES = {
     s.look = t < 0.6 || t > 4.6 ? { mood: t > 4.6 ? 'happy' : '' } : { pose: t < 1.2 || t > 4.2 ? 'uhr' : tap ? 'uhr3' : 'uhr2' };
     s.once('raus', 0.6, () => s.sound('kette')); for (let i = 0; i < 5; i++) s.once(`tick${i}`, 1.5 + i * 0.5, () => s.sound('uhrtick')); s.once('text', 1.6, () => s.label('Es ist Zeit!')); s.once('rein', 4.6, () => s.sound('kette')); s.once('herz', 4.8, () => s.heart(4));
   } },
+  // quiet: Die Musik der Wiese schweigt, bis die Szene vorbei ist
+  snow: { len: 6.8, quiet: true, tint: 'rgba(16,20,58,.56)', step(s) {
+    s.look = s.t < 0.7 ? { pose: 'side', dir: s.side ?? 1 } : s.t < 5.6 ? { mood: s.t % 2.4 < 1.5 ? 'happy' : '' } : { mood: 'happy' }; s.arms = s.t > 1.2 && s.t < 2.6 ? 'cheer' : ''; s.once('schnee', 0.5, () => { s.sound('schneezeit'); s.star(-18, -62); s.star(18, -62); }); s.once('herz', 5.5, () => s.heart(4));
+  }, sky(s, g) {
+    beam(g, 0, -40, 120, 'rgba(190,215,255,.5)', s.fade * 0.6);
+    for (let i = 0; i < 90; i++) { const z = 0.4 + rnd(i, 3) * 0.6, v = 62 + z * 62, y = -520 + (((s.t - 0.3) * v + rnd(i, 2) * 860) % 860), x = (rnd(i) - 0.5) * 520 + Math.sin(s.t * (0.8 + rnd(i, 4)) + i) * 14 * z, a = s.fade * clamp((s.t - 0.3) * 1.2 - rnd(i, 5) * 0.8) * (0.55 + z * 0.45); if (a <= 0) continue; g.globalAlpha = a; if (i % 4) dot(g, x, y, 1.6 + z * 2.6, 1.6 + z * 2.6, '#ffffff'); else { g.save(); g.translate(x, y); g.rotate(s.t * (rnd(i, 6) - 0.5) * 2 + i); blob(g, starPath(0, 0, 4 + z * 4.5, 6, 0.3), '#f2f8ff', 0); g.restore(); } } g.globalAlpha = 1;
+  } },
+  glocke: { len: LIED + 4.6, quiet: true, step(s, dt, k, w) {
+    const t = s.t, play = t > 0.8 && t < 0.8 + LIED, da = 0.8 + LIED + 0.5, auf = da + 1.5, schlag = CAROL.achtel * 6; s.arms = play ? '' : t > auf ? 'cheer' : '';
+    s.look = t < 0.5 ? { mood: '' } : t < 0.8 ? { pose: 'swipe2', dir: 1 } : play ? { pose: ((t - 0.8) / schlag) % 1 < 0.34 ? 'swipe' : 'swipe2', dir: 1 } : t < da ? { mood: 'happy' } : t < auf - 0.7 ? { pose: 'side', dir: 1 } : t < auf ? { pose: t % 0.3 < 0.15 ? 'swipe' : 'swipe2', dir: 1 } : { mood: 'happy' };
+    s.once('raus', 0.45, () => { s.sound('kette'); s.star(24, -40); }); s.once('lied', 0.8, () => s.sound('carol')); if (play) s.every(schlag / 2, () => s.bits.push({ x: 24, y: -44, vx: 14 + Math.random() * 34, vy: -58 - Math.random() * 26, t: 0, len: 1, star: 1, r: 4.5 }));
+    s.once('da', da, () => { s.sound('geschenkda'); s.star(48, -30); s.star(56, -14); }); s.once('auf', auf, () => { s.sound('reveal4'); for (let i = 0; i < 9; i++) s.star(48, -34, true); });
+    s.once('pawli', auf + 0.35, () => { s.sound('place'); w?.toss(s.cat.x + 48, s.cat.y + 2); s.heart(4); });
+  }, back(s, g, t) { const da = 0.8 + LIED + 0.5, q = (s.t - da) / 0.45; if (q < 0) return; const k = clamp(q), o = clamp((s.def.len - s.t) / 0.4), auf = s.t > da + 1.5, w = !auf && s.t > da + 0.8 ? Math.sin(s.t * 40) * 1.6 : 0; g.save(); g.globalAlpha = o; g.translate(48 + w, 2); g.scale(k + arc(k, 0.3), k + arc(k, 0.3)); shine(g, t, o); shadow(g, 0, 0, 24); prop(g, auf ? 'geschenkauf' : 'geschenk', 0.9); g.restore(); },
+  over(s, g) { if (s.t < 0.5 || s.t > 0.8 + LIED + 0.25) return; const u = ((s.t - 0.8) / (CAROL.achtel * 6)) % 1, hoch = s.look.pose === 'swipe'; piece(g, 'glocke', hoch ? 25 : 23, hoch ? -36 : -28, 0.5 * clamp((s.t - 0.5) / 0.2), 1, s.t > 0.8 ? Math.sin(u * TAU * 2) * 0.42 : 0); } },
   /* Die Katze läuft voraus zu einem versteckten Fund. Die Figur bleibt dabei frei. */
   suchen: { len: 40, free: true, roam: true, step(s, dt, k, w) {
     const c = s.cat, h = w.hero; s.goal ??= w.hiddenSpot(c); const dx = s.goal[0] - c.x, dy = s.goal[1] - c.y, d = Math.hypot(dx, dy), far = Math.hypot(h.x - c.x, h.y - c.y);
@@ -104,9 +132,6 @@ const SCENES = {
 };
 
 /* Fähigkeiten der Veli mit 5 Sternen. Zusätzlich zu SCENES: tint Farbe über der Wiese, sky(s, g, t) über Licht und Dämmerung */
-const TAU = Math.PI * 2, rnd = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }; // feste Zufallswerte je Teilchen
-const piece = (g, n, x, y, s, a = 0, rot = 0) => { if (a <= 0 || s <= 0) return; g.save(); g.globalAlpha *= Math.min(1, a); g.translate(x, y); g.rotate(rot); prop(g, n, s); g.restore(); };
-const beam = (g, x, y, r, c, a) => { if (a <= 0) return; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, a); const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); };
 /** Teilchen auf einer Bahn um das Veli. hinten: nur die, die gerade dahinter sind */
 const ring = (n, hinten, fn) => { for (let i = 0; i < n; i++) fn(i, (d) => (Math.sin(d) < 0) === hinten); };
 const wirbel = (s, g, n, name, hinten, wide, size = 1) => ring(n, hinten, (i, side) => {
@@ -168,7 +193,7 @@ export class Scene {
     Object.assign(this, { world, kind, cat, trick, def: kind === 'extra' ? STAR_SCENES[cat.id] : SCENES[kind], fade: 0, t: 0, go: 0, look: {}, arms: '', bits: [], done: false, sound: (n) => sound(n, cat.id), pops: 0, marks: new Set(), clock: 0 });
     this.len = trick?.len ?? this.def.len; this.tint = this.def.tint; this.phase = this.def.roam || seated ? 'do' : 'go'; if (seated) { this.side = -1; cat.rest = ''; return; }
     if (cat.spot && kind !== 'streicheln') { cat.y += 34; cat.spot = null; } cat.goal = null; cat.rest = ''; cat.moving = false;
-    const h = world.hero, D = 46, ok = (s) => world.isFree(cat.x + s * D, cat.y + 6, 10), near = h.x < cat.x ? -1 : 1; this.side = kind === 'schneekatze' || kind === 'geschenk' || kind === 'geist' || kind === 'peace' ? -1 : kind === 'time' ? 1 : ok(near) ? near : -near;
+    const h = world.hero, D = 46, ok = (s) => world.isFree(cat.x + s * D, cat.y + 6, 10), near = h.x < cat.x ? -1 : 1; this.side = kind === 'schneekatze' || kind === 'geschenk' || kind === 'geist' || kind === 'peace' || kind === 'glocke' ? -1 : kind === 'time' ? 1 : ok(near) ? near : -near;
     this.stand = [cat.x + this.side * D, cat.y + 6];
   }
   heart(n = 1) { for (let i = 0; i < n; i++) this.world.pops.push({ x: this.cat.x + (this.look.dx ?? 0) - 18 + Math.random() * 36, y: this.cat.y - 58 - (this.cat.spot?.[2] ?? 0), t: -i * 0.12, kind: 'heart' }); }
@@ -185,6 +210,7 @@ export class Scene {
       if (Math.hypot(h.x - this.stand[0], h.y - this.stand[1]) < 8 || this.go > 2.6) { this.phase = 'do'; w.target = null; }
       return;
     }
+    if (this.def.quiet) this.once('leise', 0, () => w.onQuiet?.(true));
     this.t += dt; this.fade = clamp(this.t / 0.9) * clamp((this.len - this.t) / 0.7); this.def.step(this, dt, clamp(this.t / this.len), w);
     for (const b of this.bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += (b.leaf ? 90 : 120) * dt; if (b.leaf) b.vx *= 1 - dt * 1.4; } this.bits = this.bits.filter((b) => b.t < b.len);
     if (this.t >= this.len) this.done = true;
@@ -206,10 +232,11 @@ export { above };
 export function glanzDemo(kind) {
   const def = SCENES[kind], fx = Scene.prototype, nichts = () => {}, fresh = () => ({ t: 0, look: {}, arms: '', bits: [], marks: new Set(), clock: 0, sound: nichts, label: nichts, heart: nichts, once: fx.once, every: fx.every, puff: fx.puff, star: fx.star }); let s = fresh();
   return { draw(g, cat, t, dt) {
-    s.t += dt; if (s.t > def.len + 0.8) s = fresh(); if (s.t < def.len) def.step(s, dt, s.t / def.len); else s.look = {};
+    s.t += dt; if (s.t > def.len + 0.8) s = fresh(); s.def = def; if (s.t < def.len) def.step(s, dt, s.t / def.len); else s.look = {};
+    s.fade = clamp(s.t / 0.9) * clamp((def.len - s.t) / 0.7); if (def.tint) { g.globalAlpha = s.fade; g.fillStyle = def.tint; g.fillRect(-400, -700, 800, 900); g.globalAlpha = 1; } if (s.t < def.len) def.back?.(s, g, t);
     const l = s.look, lift = l.lift ?? 0;
     if (!l.hide && !(l.alpha <= 0)) { g.save(); g.globalAlpha = l.alpha ?? 1; shadow(g, 0, 0, 34 * (1 - lift / 140)); g.translate(0, -lift); if (l.walk) drawCatWalk(g, cat, { phase: 0, dir: l.dir }); else drawCat(g, cat, { t, pose: l.pose ?? '', mood: l.mood ?? '' }); g.restore(); }
-    if (s.t < def.len) def.over?.(s, g, t);
+    if (s.t < def.len) { def.over?.(s, g, t); def.sky?.(s, g, t); }
     for (const b of s.bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 120 * dt; g.globalAlpha = Math.max(0, 1 - (b.t / b.len) ** 2); if (b.star) blob(g, starPath(b.x, b.y, b.r), '#ffe58a', 1.2); else dot(g, b.x, b.y, b.r, b.r * 0.85, b.c); } g.globalAlpha = 1; s.bits = s.bits.filter((b) => b.t < b.len);
   } };
 }

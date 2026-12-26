@@ -15,13 +15,16 @@ const tone = (f, f2, at, len, type = 'sine', vol = 0.12) => {
   o.connect(g).connect(ac.destination);
   o.start(t); o.stop(t + len + 0.02);
 };
+/** Kleine Musikstücke laufen über einen eigenen Regler, damit hush(false) sie mittendrin ausblenden kann */
+let ziel = null, stueck = null;
+const solo = (fn) => { ziel = stueck = ac.createGain(); stueck.connect(room()); try { fn(); } finally { ziel = null; } };
 /** Kurzes Rauschen: Schnee, Luft, Atem. f: Mitte des Frequenzbands */
 let noise;
 function hiss(at, len, f, vol, q = 0.8) {
   if (!noise) { noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const src = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + at; src.buffer = noise; src.loop = true;
   b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, len / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  src.connect(b).connect(g).connect(ac.destination); src.start(t, Math.random() * 0.5); src.stop(t + len + 0.02);
+  src.connect(b).connect(g).connect(ziel ?? ac.destination); src.start(t, Math.random() * 0.5); src.stop(t + len + 0.02);
 }
 /** Tiefe, warme Silbe: Stimmton durch die Klangfarbe eines „o“, davor ein Hauch */
 function ho(at, f, len) {
@@ -50,7 +53,7 @@ function bell(f, at, len = 1.4, vol = 0.08) { for (const [k, v, l] of [[1, 1, 1]
 const pad = (f, at, len, vol = 0.03) => { for (const d of [0.997, 1.003]) voiceOf('triangle', f * d, f * d, at, len, vol, len * 0.4); };
 function voiceOf(type, f, f2, at, len, vol, attack) {
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); if (f2 !== f) o.frequency.exponentialRampToValueAtTime(f2, t + len);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(room()); o.start(t); o.stop(t + len + 0.02);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(ziel ?? room()); o.start(t); o.stop(t + len + 0.02);
 }
 /** Luftzug, der sich von f nach f2 bewegt */
 function wind(at, len, f, f2, vol) {
@@ -58,6 +61,8 @@ function wind(at, len, f, f2, vol) {
   b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + len); src.connect(b).connect(g).connect(room()); src.start(t); src.stop(t + len + 0.02);
 }
 const PENTA = [523.25, 587.33, 659.26, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760]; // C-Dur-Pentatonik, passt in jeder Reihenfolge zusammen
+/** Tempo und Länge der Weihnachtsmelodie, die Szene in js/interact.js richtet sich danach */
+export const CAROL = { achtel: 0.17, takte: 6 };
 const SOUNDS = {
   // Der Wunsch: Münze, Flug, Wasser, aufsteigende Lichter, Farben, Spannung, Auftritt
   muenze: () => { bell(1975, 0, 0.9, 0.06); bell(2637, 0.05, 1.1, 0.05); wind(0.05, 0.8, 500, 2600, 0.05); },
@@ -79,6 +84,18 @@ const SOUNDS = {
   aufloesen: () => { wind(0, 1.5, 2600, 500, 0.12); [1760, 1567.98, 1318.51, 1046.5, 880].forEach((f, i) => bell(f, i * 0.2, 1, 0.026)); }, plopp: () => { voiceOf('sine', 260, 900, 0, 0.12, 0.2, 0.006); bell(1046.5, 0.08, 0.9, 0.05); },
   tick2: () => { bell(783.99, 0, 0.7, 0.05); bell(1174.66, 0.09, 0.9, 0.05); }, kette: () => { for (let i = 0; i < 6; i++) bell(2600 + (i % 3) * 420, i * 0.045, 0.16, 0.022); }, uhrtick: () => { hiss(0, 0.03, 3600, 0.4, 3); hiss(0.25, 0.03, 2500, 0.3, 3); },
   klick: () => { hiss(0, 0.04, 3000, 0.45, 2); hiss(0.09, 0.05, 1500, 0.4, 1.5); }, ladung: () => [1046.5, 1318.51, 1760, 2093].forEach((f, i) => bell(f, i * 0.06, 1.1, 0.045)),
+  // „Let it snow“: Schellen im Takt, darüber ein paar freie Glöckchen, etwa fünf Sekunden
+  schneezeit: () => solo(() => {
+    for (let i = 0; i < 22; i++) { const v = (i % 4 === 0 ? 0.034 : i % 2 ? 0.016 : 0.024) * Math.min(1, (24 - i) / 6); for (const f of [3150, 4210, 5480]) voiceOf('sine', f * (1 + (i % 3) * 0.01), f, 0.2 + i * 0.22, 0.17, v * 0.5, 0.005); hiss(0.2 + i * 0.22, 0.07, 6800, v * 0.8, 1.2); }
+    [[0, 1046.5], [0.44, 1318.51], [0.88, 1567.98], [1.54, 1318.51], [1.76, 1760], [2.64, 1567.98], [3.08, 1174.66], [3.52, 1318.51], [4.4, 1046.5]].forEach(([at, f]) => bell(f, 0.2 + at, 1.6, 0.06)); [261.63, 220, 293.66, 261.63].forEach((f, i) => { pad(f, 0.1 + i * 1.25, 1.7, 0.018); pad(f * 1.5, 0.1 + i * 1.25, 1.7, 0.012); });
+  }),
+  // „Glöckchen“: kurze Fassung des ukrainischen Neujahrslieds „Schtschedryk“ (Mykola Leontowytsch, 1916, gemeinfrei), bekannt als „Carol of the Bells“
+  carol: () => solo(() => {
+    const e = CAROL.achtel, [g, a, b, c, d] = [783.99, 880, 932.33, 1046.5, 1174.66], figur = (at, [x, y, z], v) => [[0, x], [2, y], [3, x], [4, z]].forEach(([n, f]) => bell(f, at + n * e, n === 0 || n === 4 ? 0.9 : 0.6, v));
+    for (let i = 0; i < CAROL.takte; i++) { const at = i * 6 * e; figur(at, [b, a, g], 0.075); if (i >= 2) { const f = [196, 174.61, 155.56, 146.83][i - 2]; bell(f, at, 1.5, 0.07); bell(f * 2, at, 1.2, 0.03); } if (i >= 4) figur(at, [d, c, b], 0.045); }
+    [196, 392, 466.16, 587.33, 783.99].forEach((f, i) => bell(f, CAROL.takte * 6 * e + i * 0.05, 2, 0.06));
+  }),
+  geschenkda: () => { wind(0, 0.5, 900, 3600, 0.05); [783.99, 1174.66, 1567.98].forEach((f, i) => bell(f, 0.1 + i * 0.07, 1, 0.05)); }, fund: () => [1046.5, 1318.51, 1567.98, 2093].forEach((f, i) => bell(f, i * 0.08, 1.3, 0.06)),
   // Eulenruf „Hu-huu“ und die Silben der Dialoge
   huhu: () => { const f = 372 + Math.random() * 26; for (const [at, len, k] of [[0, 0.16, 0.96], [0.24, 0.42, 1]]) { voiceOf('sine', f * k * 0.94, f * k, at, len, 0.11, 0.04); voiceOf('sine', f * k * 1.9, f * k * 2, at, len * 0.8, 0.018, 0.04); hiss(at, len * 0.7, 700, 0.03); } },
   empoert: (id) => { if (CAT[id]?.species !== 'vogel') return; for (let i = 0; i < 3; i++) { voiceOf('triangle', 620 - i * 40, 430, i * 0.1, 0.09, 0.06, 0.008); hiss(i * 0.1, 0.07, 1500, 0.06); } },
@@ -164,9 +181,12 @@ async function start(hub, name) {
 // Die Uhr des Tons steht im Hintergrund still, deshalb zählt sie und nicht die Uhrzeit
 if (typeof document !== 'undefined') setInterval(() => { if (!bg?.end || ac.currentTime < bg.end) return; const { hub, name, voice: v } = bg; v.stop(3.2); start(hub, name === hub ? sonate(new Date().getHours()) : hub); }, 500);
 /** Regler für die Hintergrundmusik, damit sie beim Wünschen Platz macht */
-let hubGain, quiet = false;
-function hubOut() { if (!hubGain) { hubGain = ac.createGain(); hubGain.gain.value = quiet ? 0.22 : 1; hubGain.connect(ac.destination); } return hubGain; }
-export function duck(v) { quiet = v; if (hubGain) hubGain.gain.setTargetAtTime(v ? 0.22 : 1, ac.currentTime, v ? 0.25 : 0.9); }
+let hubGain, quiet = false, still = false;
+const hubLevel = () => (still ? 0.0001 : quiet ? 0.22 : 1);
+function hubOut() { if (!hubGain) { hubGain = ac.createGain(); hubGain.gain.value = hubLevel(); hubGain.connect(ac.destination); } return hubGain; }
+export function duck(v) { quiet = v; if (hubGain) hubGain.gain.setTargetAtTime(hubLevel(), ac.currentTime, v ? 0.25 : 0.9); }
+/** Musik der Wiese ganz ausblenden, solange ein Glanz-Trick seine eigene spielt. false blendet beides zurück */
+export function hush(v) { still = v && on; if (hubGain) hubGain.gain.setTargetAtTime(hubLevel(), ac.currentTime, v ? 0.18 : 0.7); if (!v && stueck) { stueck.gain.setTargetAtTime(0, ac.currentTime, 0.12); stueck = null; } }
 /** Hintergrundmusik wechseln: Name aus LOOPS oder leer für Stille */
 export function background(name) { wanted = name; follow(); }
 export function setMusic(v) { musicOn = v; follow(); }
