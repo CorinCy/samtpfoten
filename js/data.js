@@ -122,12 +122,15 @@ export function daysLeft(theme, date) {
   return Math.round((end - today) / 864e5) + 1;
 }
 
-// Festtage: from/to: [Jahr, Monat, Tag], jeweils einschließlich. coins gibt es täglich extra, das Pfotenticket einmal
-export const FEST = { from: [2026, 12, 25], to: [2027, 1, 1], coins: 1800, ticket: 'weihnachten2026' };
-/** Verbleibende Festtage inklusive heute, 0 außerhalb */
-export function festDays(date) {
-  const d = (y, m, t) => new Date(y, m - 1, t), day = new Date(date.getFullYear(), date.getMonth(), date.getDate()), to = d(...FEST.to);
-  return day < d(...FEST.from) || day > to ? 0 : Math.round((to - day) / 864e5) + 1;
+// Login-Boni: taeglich gibt es immer, dazu die Aktionen von/bis (JJJJ-MM-TT, jeweils einschließlich). pawli gibt es täglich, ticket (Pfotenticket) einmal je id.
+// text erscheint im Fenster, ende am letzten Tag. Im Pflege-Tool geänderte Boni ersetzen diese hier, siehe js/inhalte.js.
+export const LOGIN = { taeglich: 300, aktionen: [
+  { id: 'weihnachten2026', name: 'Dein Festtagsgeschenk', von: '2026-12-25', bis: '2027-01-01', pawli: 1800, ticket: true, text: '', ende: 'Das war das letzte Festtagsgeschenk. Ein frohes neues Jahr!' },
+] };
+/** Verbleibende Tage einer Aktion inklusive heute, 0 außerhalb */
+export function bonusTage({ von, bis }, date) {
+  const d = (s) => { const [y, m, t] = s.split('-').map(Number); return new Date(y, m - 1, t); }, today = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  return today < d(von) || today > d(bis) ? 0 : Math.round((d(bis) - today) / 864e5) + 1;
 }
 
 // Kleiderladen: kind wie im Aussehen der Figur, id wie in OUTFITS und EXTRAS (js/sprites.js). Alles andere gehört der Figur von Anfang an.

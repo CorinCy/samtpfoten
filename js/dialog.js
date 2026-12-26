@@ -11,6 +11,12 @@ function dimmed(g, key, x, y, k, fn) {
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(48,32,62,.42)'; q.fillRect(0, 0, w, h); g.drawImage(c, x - 120, y - 250, 240, 280);
 }
 
+/** Zeilen aus js/story.js für talk() vorbereiten. veli: angesprochenes Veli, asked: befragte Veli */
+export function prepare(q, lines, { veli = q.npc.id, asked = [] } = {}) {
+  const fill = { veli: CAT[veli].name, v1: CAT[asked[0]]?.name, v2: CAT[asked[1]]?.name, v3: CAT[asked[2]]?.name, rest: { 1: 'eins', 2: 'zwei', 3: 'alle drei' }[q.talks - asked.length] }, wer = { '?': q.npc.id, veli };
+  return lines.map(([who, mood, text]) => ({ who: wer[who] ?? who, mood, text: text.replace(/\{(veli|v[123]|rest)\}/g, (_, k) => fill[k] ?? ''), name: who === '?' ? '???' : undefined }));
+}
+
 /**
  * Spielt ein Gespräch ab. lines: [{ who, mood, text, name }, …], who ist eine Kennung aus CAT.
  * left: Kennung links im Bild, right: zuerst rechts. name in einer Zeile ersetzt den Namen, solange er noch geheim ist

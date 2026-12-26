@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'none'; base-uri 'self'">
+<base href="../">
+<title>Samtpfoten pflegen</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="pflege/pflege.css">
+</head>
+<body>
+<header id="kopf">
+  <h1>Samtpfoten pflegen</h1>
+  <nav id="reiter" aria-label="Bereiche"></nav>
+  <div id="leiste"><span id="lage" role="status"></span><button id="sichern" class="zart">Entwurf sichern</button><button id="los" class="haupt">Veröffentlichen</button></div>
+</header>
+<div id="flaeche">
+  <main id="haupt" tabindex="-1"></main>
+  <aside id="seite" aria-label="Vorschau">
+    <div id="figur"></div>
+    <div id="handy"><iframe id="vorschau" title="Vorschau im Spiel" src="pflege/vorschau.html"></iframe></div>
+  </aside>
+</div>
+<button id="auge" class="haupt">Vorschau</button>
+<dialog id="dialog"></dialog>
+<div id="meldung" role="status" aria-live="polite"></div>
+<noscript>Dieses Tool braucht JavaScript.</noscript>
+<script type="module" src="pflege/app.js"></script>
+</body>
+</html>

@@ -5,6 +5,7 @@
 //   Stimmung   '' ruhig, 'happy' fröhlich, 'cross' verärgert (das Bild wackelt), 'sleep' müde
 //   Text       wie in js/text.js: {name}, [er/sie]. Dazu {veli} für das angesprochene und {v1} bis {v3} für die befragten Veli
 // Ein Paralog läuft über: Gespräch start → frag drei Veli (fragen) → Gespräch ende. npc: Hauptperson und ihr Platz auf der Wiese
+// Im Pflege-Tool geänderte Texte ersetzen diese hier beim Start, siehe js/inhalte.js.
 export const QUESTS = {
   worte: {
     title: 'Geflügelte Worte', kind: 'paralog', npc: { id: 'veluo', x: 786, y: 508 }, guide: 'mimi', min: 4, talks: 3, join: 'veluo',

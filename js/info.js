@@ -23,8 +23,14 @@ export const INTRO = [
 
 /** Nachrichten vom Infobrett, neueste zuerst. ab: Datum, ab dem eine Nachricht erscheint */
 export async function loadNews(now = new Date()) {
-  // news.json kommt mit dem Spiel, brett.json baut das Formular auf GitHub (tools/pages). Fehlt eine Datei, zählt die andere.
+  // news.json kommt mit dem Spiel, brett.json baut das Formular auf GitHub, inhalte/infobrett.json das Pflege-Tool (beide tools/pages). Was fehlt, zählt nicht.
   const get = (f) => fetch(`news/${f}.json`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-  return sortNews((await Promise.all([get('brett'), get('news')])).flat(), now);
+  const eigene = await fetch('inhalte/infobrett.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  return sortNews(mergeNews(eigene, (await Promise.all([get('brett'), get('news')])).flat()), now);
+}
+/** Nachrichten aus dem Pflege-Tool gehen vor: gleiche id ersetzt eine Nachricht, verborgen nimmt sie vom Brett */
+export function mergeNews(eigene, list) {
+  const neu = Array.isArray(eigene?.nachrichten) ? eigene.nachrichten.filter((n) => typeof n?.ab === 'string') : [], weg = new Set([...neu.map((n) => n.id), ...(Array.isArray(eigene?.verborgen) ? eigene.verborgen : [])]);
+  return [...neu, ...list.filter((n) => !weg.has(n?.id))];
 }
 export const sortNews = (list, now) => list.filter((n) => n?.id && n.titel && new Date(`${n.ab}T00:00`) <= now).sort((a, b) => b.ab.localeCompare(a.ab));

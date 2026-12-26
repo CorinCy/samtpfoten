@@ -1,18 +1,18 @@
-import { BOND_STEPS, CAT, CATS, FEST, GLANZ, LADUNG, REFUND, SHOP, STARTER, festDays } from './data.js';
+import { BOND_STEPS, CAT, CATS, GLANZ, LADUNG, LOGIN, REFUND, SHOP, STARTER, bonusTage } from './data.js';
 
 const KEY = 'samtpfoten-save-v1';
-export const DAILY = 300;
 
 export const newState = () => ({
   v: 1, hero: null, coins: 1000, cats: { [STARTER]: { n: 1, bond: 0 } }, companion: STARTER,
   pity: {}, pulls: 0, lastDaily: '', best: {}, takt: 0, stars: {}, hard: false, team: [], resort: { items: [['korb', 1, 2], ['napf', 4, 3]], store: {}, guests: [], day: '', taps: 0 }, theme: 'auto', sound: true, music: true, gift: '', wear: [],
-  fest: '', tickets: 0, gotTickets: [], news: [], scout: null, glanz: { own: [], charge: 0, cats: {} }, photo: '', quests: {},
+  boni: {}, tickets: 0, gotTickets: [], news: [], scout: null, glanz: { own: [], charge: 0, cats: {} }, photo: '', quests: {},
 });
 
 /** Ältere Stände: Kleidung und Farblisten haben sich geändert */
 export function migrate(s) {
   if (s.hero?.outfit === 'shirt') s.hero.outfit = 'umhang';
   if (s.sound === false && s.music === undefined) s.music = false; // früher ein gemeinsamer Schalter
+  if (s.fest && !s.boni) s.boni = { weihnachten2026: s.fest }; // früher gab es nur diese eine Aktion
   return s;
 }
 /** Testcode wie „100PAWLI“. Liefert die Anzahl oder 0. */
@@ -39,16 +39,18 @@ export const dayKey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate
 export function claimDaily(state, now) {
   if (state.lastDaily === dayKey(now)) return 0;
   state.lastDaily = dayKey(now);
-  state.coins += DAILY;
-  return DAILY;
+  state.coins += LOGIN.taeglich;
+  return LOGIN.taeglich;
 }
 
-/** Festtage: täglich Pawli extra, dazu einmal ein Pfotenticket. Liefert, was es heute gab, oder null */
+/** Aktionen beim Login: täglich Pawli extra, dazu je Aktion einmal ein Pfotenticket. Liefert, was es heute gab, oder null */
 export function claimFest(state, now) {
-  if (!festDays(now) || state.fest === dayKey(now)) return null;
-  state.fest = dayKey(now); state.coins += FEST.coins;
-  const ticket = !state.gotTickets.includes(FEST.ticket); if (ticket) { state.gotTickets.push(FEST.ticket); state.tickets++; }
-  return { coins: FEST.coins, ticket };
+  const today = dayKey(now), got = Object.fromEntries(Object.entries(state.boni).filter(([, d]) => d === today)), boni = []; let coins = 0, ticket = false;
+  for (const b of LOGIN.aktionen) {
+    const neu = b.ticket && !state.gotTickets.includes(b.id); if (!bonusTage(b, now) || got[b.id] || !(b.pawli || neu)) continue;
+    got[b.id] = today; coins += b.pawli; boni.push(b); if (neu) { state.gotTickets.push(b.id); state.tickets++; ticket = true; }
+  }
+  if (!boni.length) return null; state.boni = got; state.coins += coins; return { coins, ticket, boni };
 }
 /** Pfotenticket gegen ein Veli mit 5 Sternen eintauschen. Liefert dasselbe wie eine Ziehung oder null */
 export function redeem(state, id) {
