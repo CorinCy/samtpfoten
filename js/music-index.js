@@ -1,6 +1,6 @@
 // Erzeugt von tools/musik.py. Zeiten in Sekunden.
 // a, b: Nach dem ersten Durchlauf springt die Musik von b zurück nach a.
-export const LOOPS = {"wiese": {"a": 12.22906, "b": 54.97154}, "winter": {"a": 7.60367, "b": 55.44569}, "sommer": {"a": 6.97619, "b": 66.22504}, "fruehling": {"a": 12.44558, "b": 55.64446}, "herbst": {"a": 14.49167, "b": 52.88515}, "halloween": {"a": 11.83177, "b": 54.17231}, "buehne": {"a": 14.58498, "b": 55.385}};
+export const LOOPS = {"wiese": {"a": 12.22906, "b": 54.97154}, "winter": {"a": 7.60367, "b": 55.44569}, "sommer": {"a": 6.97619, "b": 66.22504}, "fruehling": {"a": 12.44558, "b": 55.64446}, "herbst": {"a": 14.49167, "b": 52.88515}, "halloween": {"a": 11.83177, "b": 54.17231}, "neujahr": {"a": 45.27237, "b": 122.1085}, "buehne": {"a": 14.58498, "b": 55.385}};
 // Schnurren: Schleife zwischen a und b
 export const HUM = {"schnurren": {"a": 0.1, "b": 8.29265}, "schlaf": {"a": 0.1, "b": 5.63365}};
 // Pfotentakt je Track: Tempo, Zeitpunkt des ersten Achtels, lead: so weit eilt der Anfang voraus und bis wann, first: Sekunde des ersten hörbaren Tons,

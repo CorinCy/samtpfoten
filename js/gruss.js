@@ -15,6 +15,8 @@ const ART = {
   smol: ['Ich bin klein, aber ich habe riesige Pläne! Zuerst verfolge ich ein Blatt.', 'Super! Heute bin ich bestimmt schon wieder ein Stück gewachsen. Siehst du es?'],
   zoomie: ['Ich bin schon viermal um den Brunnen gerannt! Oder fünfmal! Kommst du mit?', 'Los, los, los! Was es ist, weiß ich nicht, aber ich will es schnell machen!'],
   eule: ['¡Hola! Das Wort des Tages heißt „alegría“. Das ist Freude, und genau die habe ich gerade.', '¡Bien! Ich habe heute schon zwei Vokabeln geübt. Mit mir selbst, sonst war niemand wach.'],
+  spatz: ['Ich habe schon dreimal nachgezählt: Alle sind da. Du jetzt auch! Dann ist ja alles gut.', 'Oh! Ich wollte gerade aufräumen. Oder singen. Magst du mir beim Entscheiden helfen?'],
+  schaf: ['Alles in Ordnung hier. Ich habe nachgesehen. Zweimal. Auch, ob du warm genug angezogen bist.', 'Der Tag ist geplant und die Pflichten sind verteilt. Deine lautet: eine Pause mit mir.'],
 };
 export const tageszeit = (h) => (h >= 5 && h < 11 ? 'morgen' : h >= 11 && h < 18 ? 'tag' : h >= 18 && h < 23 ? 'abend' : 'nacht');
 export function gruss(cat, hour, rng = Math.random) {

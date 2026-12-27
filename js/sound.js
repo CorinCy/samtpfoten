@@ -1,5 +1,5 @@
-// Kleine, im Browser erzeugte Töne, Katzenlaute aus assets/laute/ und der Soundtrack aus assets/musik/.
-import { CAT } from './data.js';
+// Kleine, im Browser erzeugte Töne, Tierlaute aus assets/laute/ und der Soundtrack aus assets/musik/.
+import { CAT, tierVon } from './data.js';
 import { HUM, LOOPS, TRACKS } from './music-index.js';
 
 let ac, on = true;
@@ -96,17 +96,22 @@ const SOUNDS = {
     [196, 392, 466.16, 587.33, 783.99].forEach((f, i) => bell(f, CAROL.takte * 6 * e + i * 0.05, 2, 0.06));
   }),
   geschenkda: () => { wind(0, 0.5, 900, 3600, 0.05); [783.99, 1174.66, 1567.98].forEach((f, i) => bell(f, 0.1 + i * 0.07, 1, 0.05)); }, fund: () => [1046.5, 1318.51, 1567.98, 2093].forEach((f, i) => bell(f, i * 0.08, 1.3, 0.06)),
-  // Eulenruf „Hu-huu“ und die Silben der Dialoge
-  huhu: () => { const f = 372 + Math.random() * 26; for (const [at, len, k] of [[0, 0.16, 0.96], [0.24, 0.42, 1]]) { voiceOf('sine', f * k * 0.94, f * k, at, len, 0.11, 0.04); voiceOf('sine', f * k * 1.9, f * k * 2, at, len * 0.8, 0.018, 0.04); hiss(at, len * 0.7, 700, 0.03); } },
-  empoert: (id) => { if (CAT[id]?.species !== 'vogel') return; for (let i = 0; i < 3; i++) { voiceOf('triangle', 620 - i * 40, 430, i * 0.1, 0.09, 0.06, 0.008); hiss(i * 0.1, 0.07, 1500, 0.06); } },
-  silbe: (id) => { const f = (CAT[id]?.species === 'vogel' ? 300 : 460 * pitchOf(id)) * (0.92 + Math.random() * 0.2); tone(f, f * 1.12, 0, 0.055, 'triangle', 0.04); },
+  // Hanabi und Flammen: Pfeifen beim Aufsteigen, dumpfer Knall mit Knistern
+  rakete: () => { voiceOf('sine', 520 + Math.random() * 160, 1500 + Math.random() * 300, 0, 0.85, 0.018, 0.3); wind(0, 0.9, 900, 3400, 0.05); }, knall: (r) => { const v = 0.12 + Math.min(0.3, +r || 0.2) * 0.4; voiceOf('sine', 120, 38, 0, 0.7, v, 0.004); hiss(0, 0.5, 420, v * 1.3, 0.7); for (let i = 0; i < 8; i++) hiss(0.35 + Math.random() * 0.9, 0.03, 3800 + Math.random() * 2400, 0.06, 2); },
+  knistern: () => { for (let i = 0; i < 22; i++) hiss(0.3 + Math.random() * 1.8, 0.03, 3400 + Math.random() * 3000, 0.07, 2); [523.25, 783.99, 1046.5, 1567.98].forEach((f, i) => bell(f, 0.1 + i * 0.08, 2.2, 0.04)); }, flamme: (i = 0) => { hiss(0, 0.22, 700 + (+i || 0) * 90, 0.16, 0.9); bell(PENTA[(+i || 0) % 10] / 2, 0, 1, 0.05); },
+  // Katzensprung: Anlauf, Absprung, Landung. Neujahrswunsch: Schreinglocke und aufsteigende Töne
+  sprung: () => { voiceOf('triangle', 260, 920, 0, 0.32, 0.12, 0.01); wind(0.05, 0.9, 500, 3000, 0.12); [659.26, 880, 1174.66, 1567.98].forEach((f, i) => bell(f, 0.3 + i * 0.09, 1, 0.04)); }, landung: () => { voiceOf('sine', 420, 180, 0, 0.16, 0.16, 0.006); bell(1046.5, 0.05, 0.9, 0.05); hiss(0, 0.12, 900, 0.12); },
+  schrein: () => { for (const [d, v] of [[0, 1], [0.42, 0.6]]) { for (const [f, k] of [[392, 1], [588, 0.6], [1058, 0.4], [1568, 0.2]]) bell(f, d, 2.6, 0.06 * v * k); hiss(d, 0.12, 2400, 0.05 * v, 2); } [523.25, 659.26, 783.99, 1046.5, 1318.51].forEach((f, i) => bell(f, 0.95 + i * 0.1, 1.6, 0.045)); },
+  // Laute einzelner Tierarten, für die es keine Aufnahme gibt (siehe STIMMEN)
+  picken: () => { for (let i = 0; i < 6; i++) { const at = i * 0.13 + (i % 3) * 0.02; hiss(at, 0.03, 2600 + (i % 2) * 700, 0.3, 3); voiceOf('sine', 1500, 900, at, 0.03, 0.03, 0.004); } },
+  mampfen: () => { for (let i = 0; i < 5; i++) { hiss(i * 0.21, 0.12, 900 + (i % 2) * 260, 0.22, 1.4); hiss(i * 0.21 + 0.07, 0.07, 2100, 0.07, 1); } },
+  schnabel: () => { for (let i = 0; i < 3; i++) { voiceOf('triangle', 620 - i * 40, 430, i * 0.1, 0.09, 0.06, 0.008); hiss(i * 0.1, 0.07, 1500, 0.06); } },
+  silbe: (id) => { const f = STIMMEN[tierVon(id)].silbe * (CAT[id] ? pitchOf(id) : 1) * (0.92 + Math.random() * 0.2); tone(f, f * 1.12, 0, 0.055, 'triangle', 0.04); },
   coin: () => { tone(880, 900, 0, 0.09, 'triangle'); tone(1320, 1330, 0.07, 0.16, 'triangle'); },
   tap: () => tone(520, 640, 0, 0.07, 'triangle', 0.07),
   jump: () => tone(320, 720, 0, 0.18, 'triangle', 0.09),
   bad: () => tone(240, 110, 0, 0.28, 'sawtooth', 0.06),
-  meow: () => { tone(620, 940, 0, 0.13, 'triangle', 0.09); tone(940, 520, 0.12, 0.26, 'triangle', 0.09); },
   hit: () => { tone(1040, 1560, 0, 0.09, 'triangle', 0.1); tone(1560, 1580, 0.05, 0.1, 'sine', 0.06); },
-  purr: () => [0, 0.09, 0.18].forEach((d) => tone(150, 130, d, 0.08, 'sawtooth', 0.03)),
   schnee: () => hiss(0, 0.16, 1500, 0.22), wurf: () => { hiss(0, 0.14, 700, 0.1); tone(300, 520, 0, 0.12, 'triangle', 0.05); }, staub: () => hiss(0, 0.3, 3200, 0.07), krach: () => { hiss(0, 0.45, 600, 0.35); tone(160, 60, 0, 0.3, 'triangle', 0.14); },
   // Glöckchen eines vorbeifliegenden Schlittens und ein leises „Ho-Ho-Ho“
   schellen: () => { for (let i = 0; i < 26; i++) { const at = i * 0.27 + (i % 2) * 0.03, v = Math.sin(((i + 1) / 27) * Math.PI) * 0.03 * (i % 4 ? 0.7 : 1); for (const f of [3150, 4210, 5480, 6890]) tone(f * (1 + (i % 3) * 0.012), f * 0.995, at, 0.16, 'sine', v); } },
@@ -122,28 +127,36 @@ export function play(name, cat) {
   try {
     ac ??= new AudioContext();
     if (ac.state === 'suspended') ac.resume();
-    if (CALLS[name] && name !== 'futter' && CAT[cat]?.species === 'vogel') { SOUNDS.huhu(); return; }
-    if (CALLS[name] && call(name, cat)) return;
-    (SOUNDS[name] ?? SOUNDS.meow)(cat);
+    if (ANLASS.includes(name)) { const s = STIMMEN[tierVon(cat)][name]; if (Array.isArray(s)) call(s, cat); else if (s) SOUNDS[s](); return; }
+    SOUNDS[name]?.(cat);
   } catch { /* Ton ist Beiwerk */ }
 }
 
-/* ---------- Katzenlaute ---------- */
-// Laute je Anlass, einer davon wird zufällig gewählt
-const CALLS = { meow: ['miau', 'miau2', 'miau3', 'miau4', 'miau5', 'miau6', 'miau7', 'gurren1'], froh: ['gurren1', 'gurren2'], futter: ['futter'] };
-const PITCH = { klassik: 1, chonk: 0.84, longboi: 0.94, floof: 0.92, smol: 1.24, zoomie: 1.1, eule: 0.9 }, laute = new Map(); let hum = null, called = 0;
-/** Große Katzen klingen tiefer, kleine höher, dazu hat jede eine kleine eigene Verschiebung */
-export const pitchOf = (id) => { const c = CAT[id]; return c ? PITCH[c.type] * (0.95 + ([...id].reduce((a, q) => a * 31 + q.charCodeAt(0), 7) % 11) / 100) : 1; };
+/* ---------- Tierlaute ---------- */
+/** Anlässe, zu denen ein Veli einen Laut von sich gibt: gerufen oder gestreichelt, zufrieden, beim Fressen, empört */
+export const ANLASS = ['meow', 'froh', 'futter', 'empoert'];
+// Jede Tierart hat ihre eigenen Laute, es gibt keinen Ersatz von einer anderen. Neue Tierart: hier eintragen und in TIERE (js/data.js).
+// Liste: Aufnahmen aus assets/laute/, eine davon wird zufällig gewählt. Text: erzeugter Ton aus SOUNDS. Leer: bleibt still.
+// schnurren, schlaf: Schleifen beim Streicheln und Dösen; silbe: Tonhöhe der Stimme in Gesprächen
+export const STIMMEN = {
+  katze: { meow: ['miau', 'miau2', 'miau3', 'miau4', 'miau5', 'miau6', 'miau7', 'gurren1'], froh: ['gurren1', 'gurren2'], futter: ['futter'], empoert: '', schnurren: 'schnurren', schlaf: 'schlaf', silbe: 460 },
+  eule: { meow: ['eule1', 'eule2', 'eule3'], froh: ['eule1', 'eule3'], futter: 'picken', empoert: 'schnabel', schnurren: '', schlaf: '', silbe: 310 },
+  spatz: { meow: ['spatz1', 'spatz2', 'spatz3', 'spatz4', 'spatz6'], froh: ['spatz2', 'spatz5'], futter: 'picken', empoert: ['spatz6'], schnurren: '', schlaf: '', silbe: 760 },
+  schaf: { meow: ['schaf1', 'schaf2', 'schaf3'], froh: ['schaf2', 'schaf3'], futter: 'mampfen', empoert: ['schaf3'], schnurren: '', schlaf: '', silbe: 235 },
+};
+const PITCH = { klassik: 1, chonk: 0.84, longboi: 0.94, floof: 0.92, smol: 1.24, zoomie: 1.1 }, laute = new Map(); let hum = null, called = 0;
+/** Große Katzen klingen tiefer, kleine höher, dazu hat jedes Veli eine kleine eigene Verschiebung */
+export const pitchOf = (id) => { const c = CAT[id]; return c ? (PITCH[c.type] ?? 1) * (0.95 + ([...id].reduce((a, q) => a * 31 + q.charCodeAt(0), 7) % 11) / 100) : 1; };
 function laut(name) { let e = laute.get(name); if (!e) { e = { b: null }; laute.set(name, e); fetch(`assets/laute/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((d) => ac.decodeAudioData(d)).then((b) => { e.b = b; }).catch(() => laute.delete(name)); } return e.b; }
-function call(name, cat) {
-  const l = CALLS[name], b = laut(l[Math.floor(Math.random() * l.length)]); if (!b) return false; if (ac.currentTime - called < 0.25) return true; called = ac.currentTime;
-  const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.playbackRate.value = pitchOf(cat) * (0.97 + Math.random() * 0.06); g.gain.value = 0.7; src.connect(g).connect(ac.destination); src.start(); return true;
+function call(l, cat) {
+  const b = laut(l[Math.floor(Math.random() * l.length)]); if (!b || ac.currentTime - called < 0.25) return; called = ac.currentTime;
+  const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.playbackRate.value = pitchOf(cat) * (0.97 + Math.random() * 0.06); g.gain.value = 0.7; src.connect(g).connect(ac.destination); src.start();
 }
-/** Schnurren, solange es gebraucht wird: 'schnurren' beim Streicheln, 'schlaf' beim Dösen, leer für Stille */
+/** Schnurren, solange es gebraucht wird: 'schnurren' beim Streicheln, 'schlaf' beim Dösen, leer für Stille. Nur Tierarten, die das können */
 export function purr(name, cat) {
-  const want = on && CAT[cat]?.species !== 'vogel' ? name : ''; if ((hum?.name ?? '') === want && (!want || hum.cat === cat)) return;
+  const want = (on && name && STIMMEN[tierVon(cat)][name]) || ''; if ((hum?.name ?? '') === want && (!want || hum.cat === cat)) return;
   if (hum) { hum.voice.stop(0.5); hum = null; } if (!want) return;
-  try { ac ??= new AudioContext(); const b = laut(name); if (!b) return; const v = voice(b, name === 'schlaf' ? 0.45 : 0.6, 0.35); Object.assign(v.src, { loop: true, loopStart: HUM[name].a, loopEnd: HUM[name].b }); v.src.playbackRate.value = 0.5 + pitchOf(cat) / 2; v.src.start(0, HUM[name].a); hum = { name, cat, voice: v }; } catch { /* Ton ist Beiwerk */ }
+  try { ac ??= new AudioContext(); const b = laut(want); if (!b) return; const v = voice(b, want === 'schlaf' ? 0.45 : 0.6, 0.35); Object.assign(v.src, { loop: true, loopStart: HUM[want].a, loopEnd: HUM[want].b }); v.src.playbackRate.value = 0.5 + pitchOf(cat) / 2; v.src.start(0, HUM[want].a); hum = { name: want, cat, voice: v }; } catch { /* Ton ist Beiwerk */ }
 }
 
 /* ---------- Soundtrack ---------- */
@@ -191,7 +204,7 @@ export function hush(v) { still = v && on; if (hubGain) hubGain.gain.setTargetAt
 export function background(name) { wanted = name; follow(); }
 export function setMusic(v) { musicOn = v; follow(); }
 // Browser erlauben Ton erst nach der ersten Berührung. Im Hintergrund schweigt das Spiel.
-const wake = () => { try { ac ??= new AudioContext(); if (ac.state !== 'running' && !document.hidden) ac.resume(); if (!touched) for (const n of new Set([...Object.values(CALLS).flat(), 'schnurren', 'schlaf'])) laut(n); touched = true; follow(); } catch { /* Ton ist Beiwerk */ } };
+const wake = () => { try { ac ??= new AudioContext(); if (ac.state !== 'running' && !document.hidden) ac.resume(); if (!touched) for (const n of new Set(Object.values(STIMMEN).flatMap((s) => [...ANLASS.flatMap((a) => (Array.isArray(s[a]) ? s[a] : [])), s.schnurren, s.schlaf]).filter(Boolean))) laut(n); touched = true; follow(); } catch { /* Ton ist Beiwerk */ } };
 if (typeof document !== 'undefined') { for (const e of ['pointerup', 'keydown']) addEventListener(e, wake, true); document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); }); }
 
 /** Track des Pfotentakts (Name aus TRACKS). time(): undefined lädt noch, null ohne Musik (dann zählt das Spiel selbst), sonst Sekunden seit dem ersten Schlag */

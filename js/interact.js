@@ -2,6 +2,7 @@
 // Neue Interaktion: Eintrag in ACTIONS, Szene in SCENES und bei Bedarf eine Jahreszeit in SEASON.
 
 import { GLANZ } from './data.js';
+import { GLUT, bloom, glow } from './feuerwerk.js';
 import { CAROL } from './sound.js';
 import { drawCat, drawCatWalk, prop, shadow } from './sprites.js';
 import { blob, bubble, dot, starPath } from './draw/pen.js';
@@ -12,6 +13,7 @@ export const ACTIONS = {
   trick: { name: 'Trick', icon: 'ring', love: 2, buddy: true }, huckepack: { name: 'Huckepack', icon: 'huckepack', love: 1, buddy: true }, suchen: { name: 'Suchen', icon: 'lupe', love: 1, buddy: true },
   karton: { name: 'Karton', icon: 'karton', love: 2 }, falter: { name: 'Falter', icon: 'falter', love: 2 }, blasen: { name: 'Blasen', icon: 'blase', love: 2 }, laub: { name: 'Laubhaufen', icon: 'laub', love: 2 },
   schneeball: { name: 'Schneeball', icon: 'schneeball', love: 2 }, schneekatze: { name: 'Bauen', icon: 'schneekatze', love: 2 }, geschenk: { name: 'Geschenk', icon: 'geschenk', love: 2 }, geist: { name: 'Süßes!', icon: 'bonbon', love: 2 },
+  naschen: { name: 'Naschen', icon: 'dango', love: 6 }, // nur am Süßigkeitenstand
   extra: { name: 'Fähigkeit', icon: 'stern', love: 4 }, // je Veli verschieden, siehe STAR_ACTS
   ...Object.fromEntries(Object.entries(GLANZ).map(([k, v]) => [k, { name: v.name, icon: v.icon, love: 3, glanz: true }])), // Glanz-Tricks, nur wenn das Veli sie gelernt hat
 };
@@ -21,16 +23,17 @@ export const STAR_ACTS = {
   frostine: { name: 'Eisblumen', icon: 'eisblume', text: 'Haucht einmal über den Boden, und rundherum wachsen Eisblumen.' },
   santa: { name: 'Bescherung', icon: 'geschenk', text: 'Ein tiefes „Ho-Ho-Ho“, und schon regnet es Geschenke.' },
   sakura: { name: 'Blütenwirbel', icon: 'bluete', text: 'Schwebt in einem Wirbel aus Kirschblüten in die Höhe.' },
+  homura: { name: 'Glut im Schnee', icon: 'glut', text: 'Ruft kreisende Flammen herbei, die sich am Himmel zu einem Schaf aus Funken vereinen.' },
   sol: { name: 'Sonnenbad', icon: 'sonne', text: 'Lässt die Sonne aufgehen, damit ihr zusammen dösen könnt.' },
   ahorna: { name: 'Blättertanz', icon: 'blatt', text: 'Tanzt mit dem Herbstwind und schenkt dir das schönste Blatt.' },
   miauzula: { name: 'Nachtflug', icon: 'fledermaus', text: 'Zerfällt in Fledermäuse, dreht eine Runde um dich und verbeugt sich.' },
 };
 export const actName = (kind, id) => (kind === 'extra' ? STAR_ACTS[id] : ACTIONS[kind]).name;
-export const SEASON = { alltag: ['karton'], fruehling: ['falter'], sommer: ['blasen'], herbst: ['laub'], winter: ['schneeball', 'schneekatze'], weihnachten: ['geschenk', 'schneeball', 'schneekatze'], halloween: ['geist', 'laub'] };
+export const SEASON = { alltag: ['karton'], fruehling: ['falter'], sommer: ['blasen'], herbst: ['laub'], winter: ['schneeball', 'schneekatze'], weihnachten: ['geschenk', 'schneeball', 'schneekatze'], neujahr: ['schneeball', 'schneekatze'], halloween: ['geist', 'laub'] };
 /** cat: Veli aus CATS. Wer eine eigene Fähigkeit hat, zeigt sie zuerst, danach kommen gelernte Glanz-Tricks (glanz) */
 export const actionsFor = (theme, buddy, cat, glanz = []) => [...(STAR_ACTS[cat?.id] ? ['extra'] : []), ...glanz, ...Object.keys(ACTIONS).filter((k) => ['streicheln', 'leckerli', 'feder'].includes(k) || (buddy && ACTIONS[k].buddy)), ...SEASON[theme]];
 // Tricks der Begleiterkatze, freigeschaltet mit Herzen. Der letzte ist die Lieblingsbewegung ihres Typs.
-const SPECIAL = { klassik: 'Katzenwäsche', chonk: 'Rolle', longboi: 'Riesenstreck', floof: 'Schweifwedeln', smol: 'Hüpfer', zoomie: 'Powackler', eule: 'Kopfkreisel' };
+const SPECIAL = { klassik: 'Katzenwäsche', chonk: 'Rolle', longboi: 'Riesenstreck', floof: 'Schweifwedeln', smol: 'Hüpfer', zoomie: 'Powackler', eule: 'Kopfkreisel', spatz: 'Flügelschlag', schaf: 'Wollschüttler' };
 export const tricksFor = (cat) => [{ name: 'Pfötchen', need: 0, len: 2 }, { name: 'Tänzchen', need: 1, len: 2.6 }, { name: 'Reifensprung', need: 2, len: 2.2 }, { name: SPECIAL[cat.type], need: 3, len: 3 }];
 
 const ease = (k) => k * k * (3 - 2 * k), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), arc = (k, h) => Math.sin(clamp(k) * Math.PI) * h;
@@ -89,6 +92,15 @@ const SCENES = {
     back(s, g) { const k = clamp(s.t / 0.4), w = s.t > 0.9 && s.t < 2 ? Math.sin(s.t * 40) * 1.6 : 0; g.save(); g.translate(44 + w, -110 * (1 - k) ** 2); shadow(g, 0, 0, 24); prop(g, s.t < 2 ? 'geschenk' : 'geschenkauf', 1); g.restore(); } },
   geist: { len: 6, step(s) { s.look = s.t < 1 ? { pose: 'side', dir: 1 } : s.t < 1.5 ? { walk: true, air: true, dir: 2, lift: arc((s.t - 1) / 0.5, 40) } : s.t < 2.8 ? { mood: 'cross' } : s.t < 4.4 ? { pose: 'eat', dir: 1 } : { mood: 'happy' }; s.arms = s.t > 4.4 ? 'cheer' : ''; s.once('buh', 1, () => { s.sound('bad'); s.label('Buh!'); }); s.once('herz', 4.5, () => s.heart(4)); },
     over(s, g, t) { const a = clamp(s.t / 0.8) * clamp((5.8 - s.t) / 0.8); g.save(); g.globalAlpha = a * 0.92; g.translate(62 + Math.sin(t * 1.6) * 6, -22 + Math.sin(t * 2.6) * 6); prop(g, 'geist', s.t > 1 && s.t < 1.5 ? 1.2 : 1); g.restore(); const k = clamp((s.t - 2) / 0.7); if (s.t > 2 && s.t < 4.2) { g.save(); g.translate(56 - 38 * k, -44 + 38 * k - arc(k, 20)); g.rotate(k * 6.3); prop(g, 'bonbon', 0.55 * (s.t > 3 ? clamp((4.2 - s.t) / 1.2) : 1)); g.restore(); } } },
+  /* Süßes teilen: Die Figur reicht etwas hinüber, dann essen beide. fest: Laufen bricht die Szene nicht ab */
+  naschen: { len: 6.4, fest: true, step(s) {
+    const t = s.t; s.arms = t < 1.5 ? 'pet' : t > 4.9 ? 'cheer' : ''; s.look = t < 1.5 ? { pose: 'side', dir: s.side } : t < 4.6 ? { pose: 'eat', dir: s.side } : { mood: 'happy' };
+    s.once('da', 0.2, () => s.sound('plopp')); s.once('gib', 1.45, () => { s.sound('place'); s.star(s.side * 12, -26); }); for (const q of [1.8, 2.8, 3.8]) s.once(`happ${q}`, q, () => s.sound('futter')); if (t > 1.7 && t < 4.6) s.every(0.3, () => { s.puff('#f3d9a6', -18, s.side * 16); s.bits.splice(0, s.bits.length - 5); });
+    s.once('satt', 4.7, () => { s.sound('froh'); s.label('Lecker!'); s.heart(6); });
+  }, over(s, g, t) {
+    if (s.t > 4.7) return; const n = s.trick.food, bite = 1 - 0.27 * Math.floor(clamp((s.t - 1.7) / 3) * 3), k = ease(clamp((s.t - 0.6) / 0.85)), pop = ease(clamp(s.t / 0.3)), eat = (x, y, z) => { g.save(); g.translate(x, y); g.beginPath(); g.rect(-30, -34 + 60 * (1 - bite), 60, 90); g.clip(); prop(g, n, z); g.restore(); };
+    eat(s.side * (30 - 16 * k), -40 + 22 * k - arc(k, 16), 0.56 * pop); eat(s.side * 40, -54 + (s.t > 1.7 ? Math.sin(t * 9) * 1.6 : 0), 0.56 * pop);
+  } },
   /* Glanz-Tricks */
   oiiai: { len: 3.6, step(s) {
     const k = clamp((s.t - 0.7) / 1.5); s.arms = s.t > 2.3 ? 'cheer' : ''; s.once('glanz', 0.1, () => { s.star(-20, -60); s.star(20, -50); });
@@ -167,6 +179,19 @@ const STAR_SCENES = {
     s.once('wind', 0.5, () => s.sound('wirbel')); s.once('hoch', 1.4, () => s.sound('funkeln')); s.once('herz', 5.5, () => s.heart(5));
   }, back(s, g) { wirbel(s, g, 46, 'bluete', true, 58); }, draw(s, g) { wirbel(s, g, 46, 'bluete', false, 58); },
     sky(s, g, t) { for (let i = 0; i < 26; i++) { const q = s.t - 3 - rnd(i) * 1.4, k = q / 2.6; if (k > 0 && k < 1) piece(g, 'bluete', (rnd(i, 2) - 0.5) * 330 + Math.sin(t * 2 + i) * 12, -210 + k * 230, 0.3 + rnd(i, 3) * 0.25, Math.sin(k * Math.PI) * 1.4, t * (1 + rnd(i, 4)) + i); } } },
+  homura: { len: 9.4, tint: 'rgba(14,12,48,.62)', step(s) {
+    const t = s.t; s.look = t < 0.7 ? { pose: 'side', dir: s.side } : t < 4.6 ? { mood: '', lift: Math.abs(Math.sin((t - 0.7) * (Math.PI / 0.44))) * 5 } : { mood: 'happy' }; s.arms = t > 5.9 ? 'cheer' : '';
+    for (let i = 0; i < 8; i++) s.once(`an${i}`, 0.7 + i * 0.22, () => s.sound('flamme', i)); s.once('hoch', 3.9, () => s.sound('rakete')); s.once('schaf', 5.5, () => { s.sound('knall', 0.3); s.sound('knistern'); }); s.once('herz', 7.4, () => s.heart(5));
+  }, flames(s, g, hinten) {
+    // Acht Flammen kreisen im Takt, steigen auf und werden oben eins
+    const t = s.t, up = ease(clamp((t - 3.7) / 1.8)); if (t > 5.55) return; for (let i = 0; i < 8; i++) {
+      const on = clamp((t - 0.7 - i * 0.22) / 0.3); if (on <= 0) continue; const beat = Math.abs(Math.sin((t - 0.7) * (Math.PI / 0.44))), a = (i / 8) * TAU + (t - 0.7) * (1.5 + up * 5), r = (56 + beat * 9) * (1 - up) * on; if ((up < 0.4 && Math.sin(a) < 0) !== hinten) continue;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.4 - 16 - beat * 7 - up * 212, f = 0.52 * on * (1 + arc(on, 0.4)) * (1 - up * 0.35); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, 32 * on, '#ff7a3c', 0.6); for (let j = 1; j < 5; j++) glow(g, x - Math.cos(a + 1.57) * j * 5 * (1 - up), y + j * 7 * up + j, 9 - j, '#ff9a4c', 0.4); g.restore(); piece(g, 'glut', x, y, f, 1, Math.sin(s.t * 9 + i * 2) * 0.14);
+    }
+  }, back(s, g) { this.flames(s, g, true); }, sky(s, g) {
+    beam(g, 0, -30, 96, 'rgba(255,130,70,.55)', s.fade * (s.t < 5.5 ? 0.7 : 0.4)); this.flames(s, g, false); const u = s.t - 5.5; if (u < 0) return; bloom(g, 'schaf', 0, -228, 104, Math.min(u, u < 1.2 ? 9 : Math.max(1.2, u - 0.9)), GLUT, 7.4);
+    for (let i = 0; i < 22; i++) { const q = (u - 0.6 - rnd(i)) / 2.2; if (q > 0 && q < 1) glow(g, (rnd(i, 2) - 0.5) * 240 + Math.sin(s.t * 2 + i) * 8, -190 + q * 190, 5, i % 2 ? '#ffb45c' : '#ff6a4a', Math.sin(q * Math.PI) * 0.9); } g.globalAlpha = 1;
+  } },
   sol: { len: 7.4, tint: 'rgba(255,160,50,.26)', step(s) {
     s.look = s.t < 1.2 ? { pose: 'side', dir: s.side } : s.t < 5.6 ? { pose: 'sleep' } : { pose: 'act' }; s.arms = s.t > 1.4 && s.t < 3 ? 'cheer' : s.t > 5.8 ? 'pet' : ''; s.once('auf', 0.3, () => s.sound('funkeln')); s.once('wohlig', 2, () => s.sound('purr')); if (s.t > 2 && s.t < 5.4) s.every(1.1, () => s.heart()); s.once('herz', 5.8, () => s.heart(5));
   }, sky(s, g, t) {
@@ -190,7 +215,7 @@ const STAR_SCENES = {
 /** Eine laufende Interaktion. go: Figur läuft erst zur Katze, do: Szene läuft */
 export class Scene {
   constructor(world, kind, cat, { trick = null, sound = () => {}, seated = false } = {}) {
-    Object.assign(this, { world, kind, cat, trick, def: kind === 'extra' ? STAR_SCENES[cat.id] : SCENES[kind], fade: 0, t: 0, go: 0, look: {}, arms: '', bits: [], done: false, sound: (n) => sound(n, cat.id), pops: 0, marks: new Set(), clock: 0 });
+    Object.assign(this, { world, kind, cat, trick, def: kind === 'extra' ? STAR_SCENES[cat.id] : SCENES[kind], fade: 0, t: 0, go: 0, look: {}, arms: '', bits: [], done: false, sound: (n, x) => sound(n, x ?? cat.id), pops: 0, marks: new Set(), clock: 0 });
     this.len = trick?.len ?? this.def.len; this.tint = this.def.tint; this.phase = this.def.roam || seated ? 'do' : 'go'; if (seated) { this.side = -1; cat.rest = ''; return; }
     if (cat.spot && kind !== 'streicheln') { cat.y += 34; cat.spot = null; } cat.goal = null; cat.rest = ''; cat.moving = false;
     const h = world.hero, D = 46, ok = (s) => world.isFree(cat.x + s * D, cat.y + 6, 10), near = h.x < cat.x ? -1 : 1; this.side = kind === 'schneekatze' || kind === 'geschenk' || kind === 'geist' || kind === 'peace' || kind === 'glocke' ? -1 : kind === 'time' ? 1 : ok(near) ? near : -near;

@@ -1,7 +1,7 @@
 // Pflege-Tool: Infobrett, Login-Boni und Gespräche bearbeiten, ansehen und veröffentlichen.
 // Bearbeitet wird immer der Entwurf. Erst „Veröffentlichen“ schreibt nach GitHub (github.js), die App holt es sich wie jedes Update.
 import { CAT, LOGIN } from '../js/data.js';
-import { MAX_ZEILE, TEXTE, bonusFehler, teilFehler, zeileFehler } from '../js/inhalte.js';
+import { MAX_ZEILE, MEHRERE, TEXTE, gespraecheVon, werSpricht, bonusFehler, teilFehler, zeileFehler } from '../js/inhalte.js';
 import { claimFest, newState } from '../js/save.js';
 import { QUESTS } from '../js/story.js';
 import { STANDARD } from './bilder.js';
@@ -135,7 +135,7 @@ function boni() {
 }
 
 /* ---------- Gespräche ---------- */
-const TEILNAMEN = { start: 'Am Anfang', fragen: 'Befragung', warten: 'Zwischendurch', ende: 'Am Ende' };
+const TEILNAMEN = { start: 'Am Anfang', fragen: 'Befragung', warten: 'Zwischendurch', treffen: 'Wiedersehen', abholen: 'Vor dem Aufbruch', treppe: 'Unterwegs', oben: 'Oben angekommen', rundgang: 'Station', feuerwerk: 'Beim Feuerwerk', fest: 'Ansprache', ende: 'Am Ende' };
 let teil = 'start-0';
 function gespraeche() {
   const orig = QUESTS[paralog], eig = () => (entwurf.paraloge[paralog] ??= {}), q = () => ({ ...orig, ...entwurf.paraloge[paralog] });
@@ -144,23 +144,23 @@ function gespraeche() {
   const kopf = [h('h2', {}, 'Gespräche'), Object.keys(QUESTS).length > 1 && h('div', { className: 'wahl' }, Object.keys(QUESTS).map((id) => knopf(entwurf.paraloge[id]?.title ?? QUESTS[id].title, () => { paralog = id; teil = 'start-0'; zeichne(); }, '', { ariaPressed: String(id === paralog) })))];
   const einzel = (k, name, hilfe) => { const f = h('span', { className: 'fehler' }); return h('label', {}, name, h(k === 'title' ? 'input' : 'textarea', { value: q()[k], rows: 2, maxLength: TEXTE[k], oninput: (e) => { setze(k, e.target.value); f.textContent = teilFehler(orig, k, e.target.value).join('. '); } }), hilfe && h('small', {}, hilfe), f); };
   const angaben = h('details', { className: 'karte' }, h('summary', {}, h('b', {}, `Angaben zu „${q().title}“`)), einzel('title', 'Titel'), einzel('teaser', 'Ankündigung'), einzel('locked', 'Hinweis vor Beginn'), ...q().steps.map((t, i) => h('label', {}, `Aufgabe ${i + 1}`, h('textarea', { value: t, rows: 2, maxLength: TEXTE.teaser, oninput: (e) => { const s = [...q().steps]; s[i] = e.target.value; setze('steps', s); } }))), einzel('done', 'Text nach dem Abschluss'));
-  const teile = [['start', 0], ...(orig.fragen ?? []).map((_, i) => ['fragen', i]), ...q().warten.map((_, i) => ['warten', i]), ['ende', 0]], [k, nr] = teil.split('-'), i = +nr, liste = k === 'fragen' || k === 'warten';
+  const teile = gespraecheVon(orig).flatMap((a) => (MEHRERE.includes(a) ? q()[a].map((_, i) => [a, i]) : [[a, 0]])), [k, nr] = teil.split('-'), i = +nr, liste = MEHRERE.includes(k);
   let zeilen = kopie(liste ? q()[k][i] : q()[k]);
   const ablegen = () => { if (liste) { const l = kopie(q()[k]); l[i] = zeilen; setze(k, l); } else setze(k, zeilen); };
-  const wer = [[orig.guide, CAT[orig.guide].name], ...(k === 'fragen' ? [['veli', 'Befragtes Veli']] : [[orig.npc.id, CAT[orig.npc.id].name]]), ...(k === 'start' ? [['?', `${CAT[orig.npc.id].name} als „???“`]] : [])];
-  const asked = Object.keys(CAT).filter((c) => c !== orig.guide && !CAT[c].ko).slice(0, orig.talks), platz = { start: '{name}', fragen: '{name}, {veli} für das befragte Veli', warten: `{name}, {rest} für die Zahl der fehlenden ${orig.fragen ? 'Veli' : 'Geschenke'}`, ende: orig.fragen ? '{name}, {v1} bis {v3} für die befragten Veli' : '{name}' }[k];
-  const ansehen = (ab = 0) => { if (zeilen.slice(ab).some((z) => zeileFehler(orig, k, z).length)) { melde('Bitte zuerst die rot markierten Zeilen verbessern.'); return; } zeig({ art: 'gespraech', q: orig, zeilen: zeilen.slice(ab), veli: k === 'fragen' ? asked[i] : undefined, asked: k === 'ende' ? asked : k === 'warten' ? asked.slice(0, 1) : k === 'fragen' ? asked.slice(0, i) : [] }); schau(true); };
+  const wer = werSpricht(orig, k).map((w) => [w, { veli: 'Befragtes Veli', '?': `${CAT[orig.npc.id].name} als „???“`, v1: 'Erstes Veli dabei', v2: 'Zweites Veli dabei' }[w] ?? CAT[w].name]);
+  const asked = Object.keys(CAT).filter((c) => c !== orig.guide && !CAT[c].ko).slice(0, orig.talks), platz = { start: '{name}', fragen: '{name}, {veli} für das befragte Veli', warten: `{name}, {rest} für die Zahl der fehlenden ${orig.fragen ? 'Veli' : 'Geschenke'}`, ende: orig.fragen ? '{name}, {v1} bis {v3} für die befragten Veli' : '{name}', treffen: '{name}, {v1} und {v2} für die beiden Veli' }[k] ?? '{name}';
+  const ansehen = (ab = 0) => { if (zeilen.slice(ab).some((z) => zeileFehler(orig, k, z).length)) { melde('Bitte zuerst die rot markierten Zeilen verbessern.'); return; } zeig({ art: 'gespraech', q: orig, zeilen: zeilen.slice(ab), veli: k === 'fragen' ? asked[i] : undefined, asked: k === 'treffen' ? ['stella', 'flocke'] : k === 'ende' ? asked : k === 'warten' ? asked.slice(0, 1) : k === 'fragen' ? asked.slice(0, i) : [] }); schau(true); };
   const feld = h('div', { className: 'liste' }), mal = (fokus) => {
     feld.replaceChildren(...zeilen.map((z, n) => {
       const zahl = h('div', { className: 'zahl' }), f = h('div', { className: 'fehler' }), zeile = h('div', { className: 'sprech' }), pruefe = () => { const l = zeileFehler(orig, k, z); f.textContent = l.join('. '); zeile.classList.toggle('falsch', !!l.length); zahl.textContent = `${z[2].length} von ${MAX_ZEILE}`; }, neuStand = () => { pruefe(); ablegen(); };
       const wahl = (s, name, opt) => h('select', { ariaLabel: name, onchange: (e) => { z[s] = e.target.value; neuStand(); } }, opt.map(([v, t]) => h('option', { value: v, selected: v === z[s] }, t)));
       zeile.append(h('div', {}, wahl(0, 'Wer spricht', wer), wahl(1, 'Stimmung', [['', 'Ruhig'], ['happy', 'Fröhlich'], ['cross', 'Verärgert'], ['sleep', 'Müde']])), h('div', {}, h('textarea', { value: z[2], rows: 2, ariaLabel: `Zeile ${n + 1}`, oninput: (e) => { z[2] = e.target.value.replace(/\n/g, ' '); neuStand(); } }), zahl),
-        h('div', { className: 'griffe' }, griff('▶', 'Ab hier ansehen', () => ansehen(n)), griff('↑', 'Nach oben', () => { [zeilen[n], zeilen[n - 1]] = [zeilen[n - 1], zeilen[n]]; ablegen(); mal(); }, !n), griff('+', 'Zeile darunter einfügen', () => { zeilen.splice(n + 1, 0, [z[0] === orig.guide ? wer[1][0] : orig.guide, '', '']); ablegen(); mal(n + 1); }), griff('×', 'Zeile löschen', () => { zeilen.splice(n, 1); ablegen(); mal(); }, zeilen.length < 2)), f);
+        h('div', { className: 'griffe' }, griff('▶', 'Ab hier ansehen', () => ansehen(n)), griff('↑', 'Nach oben', () => { [zeilen[n], zeilen[n - 1]] = [zeilen[n - 1], zeilen[n]]; ablegen(); mal(); }, !n), griff('+', 'Zeile darunter einfügen', () => { zeilen.splice(n + 1, 0, [z[0] === wer[0][0] ? (wer[1] ?? wer[0])[0] : wer[0][0], '', '']); ablegen(); mal(n + 1); }), griff('×', 'Zeile löschen', () => { zeilen.splice(n, 1); ablegen(); mal(); }, zeilen.length < 2)), f);
       pruefe(); return zeile;
     })); if (fokus !== undefined) feld.children[fokus].querySelector('textarea').focus();
   };
   mal(); if (letzte.art !== 'gespraech') zeig({ art: 'leer' });
-  return [...kopf, angaben, h('div', { className: 'wahl' }, teile.map(([a, n]) => knopf(a === 'fragen' ? `${n + 1}. Befragung` : a === 'warten' && q().warten.length > 1 ? `${TEILNAMEN[a]} ${n + 1}` : TEILNAMEN[a], () => { teil = `${a}-${n}`; zeichne(); }, 'klein', { ariaPressed: String(teil === `${a}-${n}`) }))),
+  return [...kopf, angaben, h('div', { className: 'wahl' }, teile.map(([a, n]) => knopf(a === 'fragen' ? `${n + 1}. Befragung` : a === 'rundgang' ? `${n + 1}. Station` : a === 'warten' && q().warten.length > 1 ? `${TEILNAMEN[a]} ${n + 1}` : TEILNAMEN[a], () => { teil = `${a}-${n}`; zeichne(); }, 'klein', { ariaPressed: String(teil === `${a}-${n}`) }))),
     h('div', { className: 'zeile rand' }, h('p', { className: 'leise' }, `Platzhalter: ${platz}. Dazu [er/sie], links die männliche Form.`), h('div', { className: 'zeile' }, knopf('Ansehen', () => ansehen(), 'haupt'), entwurf.paraloge[paralog]?.[k] && knopf('Ursprüngliche Fassung', () => frage('Ursprüngliche Fassung?', `Deine Änderungen im Teil „${TEILNAMEN[k]}“ gehen verloren${k === 'fragen' ? ', in allen Befragungen' : ''}.`, 'Zurücksetzen', () => { setze(k, kopie(orig[k])); zeichne(); }), 'zart'))), feld];
 }
 

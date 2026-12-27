@@ -9,7 +9,8 @@ export function rollOne(banner, pity, { rng = Math.random, minRarity = 3 } = {})
   r = Math.max(r, minRarity);
   const own = CATS.filter((c) => c.r === r && c.theme === banner);
   const base = CATS.filter((c) => c.r === r && c.theme === 'alltag');
-  const pool = banner === 'alltag' || rng() < FEATURED_SHARE ? own : base;
+  // Manche Banner haben keine eigenen Veli mit 3 Sternen, dann kommen diese immer aus Samtpfoten
+  const pool = own.length && (banner === 'alltag' || rng() < FEATURED_SHARE) ? own : base;
   return { id: pick(pool, rng).id, pity: r === 5 ? 0 : pity + 1 };
 }
 

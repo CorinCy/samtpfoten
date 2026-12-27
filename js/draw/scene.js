@@ -24,7 +24,8 @@ export class Weather {
       if (this.kind === 'bat') { p.x = (p.x + dt * 0.05 * p.s) % 1.1; const x = p.x * W * 1.1 - 20, y = p.y * H * 0.5 + Math.sin(t * 2 + p.o) * 14, f = Math.sin(t * 14 + p.o) * 5; blob(g, new Path2D(`M${x} ${y}q-7 ${-8 - f} -16 ${-4 - f}q4 6 2 9q8 -2 14 3q6 -5 14 -3q-2 -3 2 -9q-9 ${-4 + f} -16 ${4 + f}Z`), '#3b2a4c', 0); continue; }
       p.y += dt * 0.07 * p.s; if (p.y > 1.03) { p.y = -0.03; p.x = Math.random(); }
       const x = p.x * W + Math.sin(t * 1.1 + p.o) * 18, y = p.y * H;
-      if (this.kind === 'snow') dot(g, x, y, 2.8 * p.s, 2.8 * p.s, 'rgba(255,255,255,.92)');
+      if (this.kind === 'neujahr' && p.o > 5) dot(g, x, y, 4.6 * p.s, 3 * p.s, p.o > 5.6 ? '#f2a8b2' : '#d8485a', 0, t * 1.3 + p.o);
+      else if (this.kind === 'snow' || this.kind === 'neujahr') dot(g, x, y, 2.8 * p.s, 2.8 * p.s, 'rgba(255,255,255,.92)');
       else dot(g, x, y, 5 * p.s, 2.8 * p.s, this.kind === 'petal' ? '#f7a6c0' : ['#d9702c', '#e8b04a', '#b04a34'][Math.floor(p.o) % 3], 0, t * 1.4 + p.o);
     }
   }

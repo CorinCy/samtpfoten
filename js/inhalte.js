@@ -1,6 +1,6 @@
 // Inhalte, die im Pflege-Tool (pflege/) geändert werden. Sie liegen nur im Repo mit GitHub Pages unter inhalte/:
 //   aktionen.json    ersetzt LOGIN aus js/data.js: { taeglich, aktionen: [{ id, name, von, bis, pawli, ticket, text, ende }] }
-//   paraloge.json    ersetzt einzelne Texte aus js/story.js: { <Paralog>: { title, …, start, fragen, warten, ende } }
+//   paraloge.json    ersetzt einzelne Texte aus js/story.js: { <Paralog>: { title, …, start, fragen, warten, ende, dazu je nach Paralog treffen bis fest } }
 //   infobrett.json   { nachrichten: […], verborgen: [ids] }, siehe loadNews in js/info.js
 // Fehlt eine Datei oder ist ein Teil davon fehlerhaft, gilt dort die Fassung aus dem Spiel. Das Tool prüft mit denselben Regeln.
 import { LOGIN } from './data.js';
@@ -9,9 +9,11 @@ import { QUESTS } from './story.js';
 export const MAX_PAWLI = 100000, MAX_ZEILE = 125;
 export const STIMMUNGEN = ['', 'happy', 'cross', 'sleep'];
 export const TEXTE = { title: 40, teaser: 160, locked: 160, done: 160 }; // höchste Länge
-export const GESPRAECHE = ['start', 'fragen', 'warten', 'ende'];
+export const GESPRAECHE = ['start', 'fragen', 'warten', 'treffen', 'abholen', 'treppe', 'oben', 'rundgang', 'feuerwerk', 'fest', 'ende'];
+/** Teile, die aus mehreren Gesprächen bestehen */
+export const MEHRERE = ['fragen', 'warten', 'rundgang'];
 // Platzhalter je Gespräch, {name} geht immer
-const PLATZ = { start: [], fragen: ['veli'], warten: ['rest'], ende: ['v1', 'v2', 'v3'] };
+const PLATZ = { start: [], fragen: ['veli'], warten: ['rest'], ende: ['v1', 'v2', 'v3'], treffen: ['v1', 'v2'] };
 
 export const istDatum = (s) => /^\d{4}-\d\d-\d\d$/.test(s ?? '') && !Number.isNaN(+new Date(`${s}T12:00`)) && new Date(`${s}T00:00Z`).toISOString().startsWith(s);
 const menge = (n) => Number.isInteger(n) && n >= 0 && n <= MAX_PAWLI;
@@ -38,11 +40,16 @@ export function loginFehler(l) {
 }
 /** Fehler einer Zeile [wer, Stimmung, Text]. art: start, fragen, warten oder ende */
 export const gespraecheVon = (q) => GESPRAECHE.filter((k) => q[k]); // ein Paralog ohne Befragungen hat kein fragen
+/** Wer in diesem Teil sprechen kann */
+export function werSpricht(q, art) {
+  if (art === 'fragen') return [q.guide, 'veli']; if (!q.suche || ['start', 'warten'].includes(art)) return [q.guide, q.npc.id, ...(art === 'start' ? ['?'] : [])];
+  if (art === 'treffen') return [q.guide, q.suche.id, 'v1', 'v2']; if (art === 'feuerwerk') return [q.npc.id]; return [q.guide, q.npc.id, q.suche.id, q.dazu.id, ...(art === 'fest' ? ['homura'] : [])];
+}
 export function zeileFehler(q, art, z) {
   if (!Array.isArray(z) || z.length !== 3) return ['Zeile ist unvollständig'];
-  const out = [], wer = [q.guide, q.npc.id, ...(art === 'fragen' ? ['veli'] : art === 'start' ? ['?'] : [])];
-  if (!wer.includes(z[0]) || (art === 'fragen' && z[0] === q.npc.id)) out.push('Diese Figur ist in dem Gespräch nicht dabei'); if (!STIMMUNGEN.includes(z[1])) out.push('Stimmung ist unbekannt');
-  if (!z[2]?.trim?.()) out.push('Der Text fehlt'); else { if (z[2].length > MAX_ZEILE) out.push(`Der Text ist länger als ${MAX_ZEILE} Zeichen`); out.push(...textFehler(z[2], art === 'ende' && !q.fragen ? [] : PLATZ[art])); }
+  const out = [];
+  if (!werSpricht(q, art).includes(z[0])) out.push('Diese Figur ist in dem Gespräch nicht dabei'); if (!STIMMUNGEN.includes(z[1])) out.push('Stimmung ist unbekannt');
+  if (!z[2]?.trim?.()) out.push('Der Text fehlt'); else { if (z[2].length > MAX_ZEILE) out.push(`Der Text ist länger als ${MAX_ZEILE} Zeichen`); out.push(...textFehler(z[2], art === 'ende' && !q.fragen ? [] : PLATZ[art] ?? [])); }
   return out;
 }
 /** Fehler eines Teils eines Paralogs: Text, steps oder Gespräch. Leer heißt, das Spiel übernimmt ihn */
@@ -51,8 +58,8 @@ export function teilFehler(q, art, wert) {
   if (!Array.isArray(wert)) return ['Liste fehlt'];
   if (art === 'steps') return wert.length === q.steps.length ? wert.flatMap((t) => teilFehler(q, 'teaser', t)) : ['Anzahl der Schritte passt nicht'];
   if (!gespraecheVon(q).includes(art)) return ['gibt es nicht'];
-  const teile = art === 'fragen' || art === 'warten' ? wert : [wert];
-  if (art === 'fragen' && wert.length !== q.talks) return [`Es braucht genau ${q.talks} Befragungen`];
+  const teile = MEHRERE.includes(art) ? wert : [wert];
+  if (art === 'fragen' && wert.length !== q.talks) return [`Es braucht genau ${q.talks} Befragungen`]; if (art === 'rundgang' && wert.length !== q.rundgang.length) return [`Es braucht genau ${q.rundgang.length} Stationen`];
   if (!teile.length || teile.some((t) => !Array.isArray(t) || !t.length)) return ['Ein Gespräch hat keine Zeilen'];
   return teile.flatMap((t) => t.flatMap((z) => zeileFehler(q, art, z)));
 }

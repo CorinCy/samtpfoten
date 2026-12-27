@@ -5,7 +5,7 @@ const KEY = 'samtpfoten-save-v1';
 export const newState = () => ({
   v: 1, hero: null, coins: 1000, cats: { [STARTER]: { n: 1, bond: 0 } }, companion: STARTER,
   pity: {}, pulls: 0, lastDaily: '', best: {}, takt: 0, stars: {}, hard: false, team: [], resort: { items: [['korb', 1, 2], ['napf', 4, 3]], store: {}, guests: [], day: '', taps: 0 }, theme: 'auto', sound: true, music: true, gift: '', wear: [],
-  boni: {}, tickets: 0, gotTickets: [], news: [], scout: null, glanz: { own: [], charge: 0, cats: {} }, photo: '', quests: {}, tag: null, bonusArt: '', gruss: '', brettTag: '',
+  boni: {}, tickets: 0, gotTickets: [], news: [], scout: null, glanz: { own: [], charge: 0, cats: {} }, photo: '', quests: {}, tag: null, bonusArt: '', gruss: '', brettTag: '', schrein: false, segen: 0, wunsch: '',
 });
 
 /** Ältere Stände: Kleidung und Farblisten haben sich geändert */

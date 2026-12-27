@@ -1,130 +1,143 @@
 [
- {
-  "id": "2026-12-26-quests",
-  "ab": "2026-12-26",
-  "art": "Neu",
-  "titel": "Schnurrende Nacht und tägliche Quests",
-  "kurz": "Santa Schnurr hat Geschenke verloren, und jeden Tag warten drei Aufgaben.",
-  "bild": "news/bilder/nacht.png",
-  "text": [
-   "Santa Schnurr sitzt neben dem Pavillon und ist untröstlich: Fünf Geschenke sind vom Schlitten gefallen. Hilf ihm im neuen Paralog „Schnurrende Nacht“, solange auf der Wiese Weihnachten ist.",
-   "Unter deinem Profil findest du ab jetzt das Quest-Symbol. Jeden Tag gibt es drei Aufgaben mit je 100 Pawli. Schaffst du alle, bekommst du abwechselnd 400 Pawli oder eine Glanz-Ladung.",
-   "Dazu kommen zwei Glanz-Tricks: „Let it snow“ gibt es im Laden, „Glöckchen“ als Dank von Santa Schnurr."
-  ]
- },
- {
-  "id": "2026-12-26-veluo",
-  "ab": "2026-12-26",
-  "art": "Neu",
-  "titel": "Wer sitzt da am Pfotenresort?",
-  "kurz": "Der erste Paralog beginnt: „Geflügelte Worte“.",
-  "bild": "news/bilder/veluo.png",
-  "text": [
-   "Neben dem Pfotenresort wartet eine grüne Eule, und Geduld ist nicht ihre Stärke. Sprich sie an, sobald vier Veli bei dir leben, und finde heraus, was sie möchte.",
-   "Unter „Story“ findest du ab jetzt die Hauptstory und die Paraloge. Dort siehst du auch, wie weit du schon bist.",
-   "Außerdem gibt es eine neue Art von Veli: Ko-Veli kommen nicht durch den Wunschbrunnen, sondern schließen sich dir auf anderen Wegen an."
-  ]
- },
- {
-  "id": "2026-12-25-glanz",
-  "ab": "2026-12-25",
-  "art": "Neu",
-  "titel": "Glanz-Tricks sind da!",
-  "kurz": "Bring deinen Veli Kunststücke bei, die sonst keiner kann.",
-  "bild": "news/bilder/glanz.png",
-  "text": [
-   "Glanz-Tricks sind besondere Interaktionen, und jedes Veli kann sie lernen. Mit jedem neuen Trick bekommst du eine Glanz-Ladung. Damit bringst du ihn einem Veli deiner Wahl bei.",
-   "„OIIAI“ gibt es für Level 10 im Pfotentakt, „Peace Out“ im Laden und „It’s Time“ für alle vier Weihnachts-Veli. Hast du das schon geschafft, gehört dir der Trick sofort.",
-   "Weitere Glanz-Ladungen findest du im Laden für 500 Pawli."
-  ]
- },
- {
-  "id": "2026-12-25-foto",
-  "ab": "2026-12-25",
-  "art": "Neu",
-  "titel": "Das Foto-Studio öffnet",
-  "kurz": "Bitte lächeln! Veli, Pose und Hintergrund suchst du aus.",
-  "bild": "news/bilder/foto.png",
-  "text": [
-   "Links oben auf der Wiese steht jetzt eine Kamera. Such dir ein Veli, eine Pose und einen Hintergrund aus, und wenn du magst, stell dich dazu.",
-   "Das Foto kannst du als Profilbild nehmen oder speichern. In der Android-App braucht das Speichern einmal die neue App-Datei."
-  ]
- },
- {
-  "id": "2026-12-25-buehne",
-  "ab": "2026-12-25",
-  "art": "Neu",
-  "titel": "Showtime!",
-  "kurz": "Neue Musik, neue Stimmen und passendere Kleidung.",
-  "bild": "news/bilder/buehne.png",
-  "text": [
-   "Im Pfotentakt spielt ab Level 6 „Advance!“ und ab Level 16 „Showtime!“. „Showtime!“ hörst du auch in der Katzenwahl und in der Schneeballschlacht, wenn du mehrere Runden am Stück spielst.",
-   "Deine Veli haben sechs neue Stimmen. Und die Kleidung der männlichen Figur ist jetzt eigens für sie geschnitten, vom Matrosenanzug bis zur Barista-Schürze."
-  ]
- },
- {
-  "id": "2026-12-25-vahti",
-  "ab": "2026-12-25",
-  "art": "Neu",
-  "titel": "Willkommen, Vahti!",
-  "kurz": "Du wachst über den Wunschbrunnen, und deine Veli wachen mit.",
-  "bild": "news/bilder/vahti.png",
-  "text": [
-   "Wer über einen Wunschbrunnen wacht, heißt Vahti. Das bist du, {name}. Und alle, die ein Wunsch zu dir führt, nennt man Veli.",
-   "Deine Figur kann jetzt weiblich oder männlich sein. Du änderst das jederzeit oben links über deinen Namen, dann „Figur ändern“. Die kommenden Geschichten richten sich danach.",
-   "Dazu gibt es vier neue Frisuren und drei neue Outfits, darunter die Vahti-Uniform. Im Kleiderladen warten eine Weihnachtsmütze und eine Weste mit Fliege."
-  ]
- },
- {
-  "id": "2026-12-25-wunsch",
-  "ab": "2026-12-25",
-  "art": "Neu",
-  "titel": "Schöner wünschen",
-  "kurz": "Ein Pawli fällt, das Wasser leuchtet, Lichter steigen auf.",
-  "bild": "news/bilder/wunsch.png",
-  "text": [
-   "Der Wunschbrunnen zeigt sich nachts von seiner besten Seite. Achte auf die Farben der Lichter: Blau steht für 3 Sterne, Violett für 4 und Gold für 5.",
-   "Außerdem hat jedes Veli mit 5 Sternen eine eigene Fähigkeit bekommen, von Sternenregen bis Nachtflug. Tippe es auf der Wiese an und probiere sie aus."
-  ]
- },
- {
-  "id": "2026-12-25-ticket",
-  "ab": "2026-12-25",
-  "art": "Geschenk",
-  "titel": "Ein Pfotenticket für dich!",
-  "kurz": "Such dir ein Veli mit 5 Sternen aus. Dazu gibt es bis Neujahr jeden Tag 1.800 Pawli extra.",
-  "bild": "news/bilder/ticket.png",
-  "text": [
-   "Frohe Weihnachten! Unter dem Baum liegt ein Pfotenticket. Damit wählst du am Wunschbrunnen frei ein Veli mit 5 Sternen. Es hat kein Ablaufdatum, du kannst dir also Zeit lassen.",
-   "Bis einschließlich 1. Januar 2027 bekommst du außerdem jeden Tag 1.800 Pawli zusätzlich zum normalen Tagesgeschenk. Öffne dafür einfach einmal am Tag das Spiel.",
-   "Falls du am 25. nicht dabei warst: Das Ticket liegt bis zum 1. Januar für dich bereit."
-  ]
- },
- {
-  "id": "2026-12-25-schnee",
-  "ab": "2026-12-25",
-  "art": "Neu",
-  "titel": "Schneeballschlacht!",
-  "kurz": "Zwei Veli, zwei Schneewälle und jede Menge Finten.",
-  "bild": "news/bilder/schnee.png",
-  "text": [
-   "Im neuen Minispiel tritt deine Begleitung gegen ein zufälliges Veli an. Hinter dem Wall ist sie sicher, zum Werfen muss sie kurz aufstehen.",
-   "Mit einer Finte aus Schneestaub lockst du die Gegenseite heraus, und dein nächster Wurf geht blitzschnell. Aber Vorsicht, sie kann das auch.",
-   "Santa Schnurr hat ein Geschenk dabei. Es fliegt in hohem Bogen über den Wall und trifft nur, wer sich dahinter versteckt."
-  ]
- },
- {
-  "id": "2026-12-25-wiese",
-  "ab": "2026-12-25",
-  "art": "Neu",
-  "titel": "Was es auf der Wiese Neues gibt",
-  "kurz": "Fährten-Dienst, echte Katzenlaute, zwei neue Stücke und etwas am Himmel.",
-  "bild": "news/bilder/wiese.png",
-  "text": [
-   "Im kleinen Haus mit dem Schild „MIAU“ kann ein Veli den Fährten-Dienst übernehmen. Es sammelt 24 Stunden lang die Hälfte der Pawli für dich ein.",
-   "Deine Veli miauen, gurren und schnurren jetzt richtig. Und zwischendurch erklingt die „Pfotensonate“, tagsüber meist die eine, nachts meist die andere Fassung.",
-   "Dein Profil findest du ab sofort oben links über deinen Namen. In der Fußleiste ist dafür Platz für Geschichten, die bald beginnen.",
-   "Und wenn du Glöckchen hörst: Schau auf den Schnee."
-  ]
- }
+  {
+    "id": "2026-12-27-neujahr",
+    "ab": "2026-12-27",
+    "art": "Neu",
+    "titel": "Neujahrsfest am Schrein",
+    "kurz": "Hinter dem Pfotenresort führt jetzt eine Treppe durch die Torii hinauf zum Schrein.",
+    "bild": "news/bilder/neujahr.png",
+    "text": [
+      "Bis zum 10. Januar läuft der Banner „Die erste Flamme des Jahres“ mit Homura, dem Feuerschaf, und den beiden Katzen Suzu und Mizore. Am Fuß der großen Treppe wartet außerdem Musubi mit einem neuen Paralog auf dich.",
+      "Oben am Schrein kannst du einen Neujahrswunsch abgeben, mit deiner Begleitung japanische Süßigkeiten naschen und euch zusammen ein Feuerwerk ansehen.",
+      "Für weite Wege gibt es jetzt Katzensprünge: Tippe auf das Sprungsymbol unten rechts und such dir auf der Karte ein Ziel aus. Minispiele, Laden, Foto-Studio und Saison findest du ab sofort zusammen unter „Aktionen“."
+    ]
+  },
+  {
+    "id": "2026-12-26-quests",
+    "ab": "2026-12-26",
+    "art": "Neu",
+    "titel": "Schnurrende Nacht und tägliche Quests",
+    "kurz": "Santa Schnurr hat Geschenke verloren, und jeden Tag warten drei Aufgaben.",
+    "bild": "news/bilder/nacht.png",
+    "text": [
+      "Santa Schnurr sitzt neben dem Pavillon und ist untröstlich: Fünf Geschenke sind vom Schlitten gefallen. Hilf ihm im neuen Paralog „Schnurrende Nacht“, solange auf der Wiese Weihnachten ist.",
+      "Unter deinem Profil findest du ab jetzt das Quest-Symbol. Jeden Tag gibt es drei Aufgaben mit je 100 Pawli. Schaffst du alle, bekommst du abwechselnd 400 Pawli oder eine Glanz-Ladung.",
+      "Dazu kommen zwei Glanz-Tricks: „Let it snow“ gibt es im Laden, „Glöckchen“ als Dank von Santa Schnurr."
+    ]
+  },
+  {
+    "id": "2026-12-26-veluo",
+    "ab": "2026-12-26",
+    "art": "Neu",
+    "titel": "Wer sitzt da am Pfotenresort?",
+    "kurz": "Der erste Paralog beginnt: „Geflügelte Worte“.",
+    "bild": "news/bilder/veluo.png",
+    "text": [
+      "Neben dem Pfotenresort wartet eine grüne Eule, und Geduld ist nicht ihre Stärke. Sprich sie an, sobald vier Veli bei dir leben, und finde heraus, was sie möchte.",
+      "Unter „Story“ findest du ab jetzt die Hauptstory und die Paraloge. Dort siehst du auch, wie weit du schon bist.",
+      "Außerdem gibt es eine neue Art von Veli: Ko-Veli kommen nicht durch den Wunschbrunnen, sondern schließen sich dir auf anderen Wegen an."
+    ]
+  },
+  {
+    "id": "2026-12-25-glanz",
+    "ab": "2026-12-25",
+    "art": "Neu",
+    "titel": "Glanz-Tricks sind da!",
+    "kurz": "Bring deinen Veli Kunststücke bei, die sonst keiner kann.",
+    "bild": "news/bilder/glanz.png",
+    "text": [
+      "Glanz-Tricks sind besondere Interaktionen, und jedes Veli kann sie lernen. Mit jedem neuen Trick bekommst du eine Glanz-Ladung. Damit bringst du ihn einem Veli deiner Wahl bei.",
+      "„OIIAI“ gibt es für Level 10 im Pfotentakt, „Peace Out“ im Laden und „It’s Time“ für alle vier Weihnachts-Veli. Hast du das schon geschafft, gehört dir der Trick sofort.",
+      "Weitere Glanz-Ladungen findest du im Laden für 500 Pawli."
+    ]
+  },
+  {
+    "id": "2026-12-25-foto",
+    "ab": "2026-12-25",
+    "art": "Neu",
+    "titel": "Das Foto-Studio öffnet",
+    "kurz": "Bitte lächeln! Veli, Pose und Hintergrund suchst du aus.",
+    "bild": "news/bilder/foto.png",
+    "text": [
+      "Links oben auf der Wiese steht jetzt eine Kamera. Such dir ein Veli, eine Pose und einen Hintergrund aus, und wenn du magst, stell dich dazu.",
+      "Das Foto kannst du als Profilbild nehmen oder speichern. In der Android-App braucht das Speichern einmal die neue App-Datei."
+    ]
+  },
+  {
+    "id": "2026-12-25-buehne",
+    "ab": "2026-12-25",
+    "art": "Neu",
+    "titel": "Showtime!",
+    "kurz": "Neue Musik, neue Stimmen und passendere Kleidung.",
+    "bild": "news/bilder/buehne.png",
+    "text": [
+      "Im Pfotentakt spielt ab Level 6 „Advance!“ und ab Level 16 „Showtime!“. „Showtime!“ hörst du auch in der Katzenwahl und in der Schneeballschlacht, wenn du mehrere Runden am Stück spielst.",
+      "Deine Veli haben sechs neue Stimmen. Und die Kleidung der männlichen Figur ist jetzt eigens für sie geschnitten, vom Matrosenanzug bis zur Barista-Schürze."
+    ]
+  },
+  {
+    "id": "2026-12-25-vahti",
+    "ab": "2026-12-25",
+    "art": "Neu",
+    "titel": "Willkommen, Vahti!",
+    "kurz": "Du wachst über den Wunschbrunnen, und deine Veli wachen mit.",
+    "bild": "news/bilder/vahti.png",
+    "text": [
+      "Wer über einen Wunschbrunnen wacht, heißt Vahti. Das bist du, {name}. Und alle, die ein Wunsch zu dir führt, nennt man Veli.",
+      "Deine Figur kann jetzt weiblich oder männlich sein. Du änderst das jederzeit oben links über deinen Namen, dann „Figur ändern“. Die kommenden Geschichten richten sich danach.",
+      "Dazu gibt es vier neue Frisuren und drei neue Outfits, darunter die Vahti-Uniform. Im Kleiderladen warten eine Weihnachtsmütze und eine Weste mit Fliege."
+    ]
+  },
+  {
+    "id": "2026-12-25-wunsch",
+    "ab": "2026-12-25",
+    "art": "Neu",
+    "titel": "Schöner wünschen",
+    "kurz": "Ein Pawli fällt, das Wasser leuchtet, Lichter steigen auf.",
+    "bild": "news/bilder/wunsch.png",
+    "text": [
+      "Der Wunschbrunnen zeigt sich nachts von seiner besten Seite. Achte auf die Farben der Lichter: Blau steht für 3 Sterne, Violett für 4 und Gold für 5.",
+      "Außerdem hat jedes Veli mit 5 Sternen eine eigene Fähigkeit bekommen, von Sternenregen bis Nachtflug. Tippe es auf der Wiese an und probiere sie aus."
+    ]
+  },
+  {
+    "id": "2026-12-25-ticket",
+    "ab": "2026-12-25",
+    "art": "Geschenk",
+    "titel": "Ein Pfotenticket für dich!",
+    "kurz": "Such dir ein Veli mit 5 Sternen aus. Dazu gibt es bis Neujahr jeden Tag 1.800 Pawli extra.",
+    "bild": "news/bilder/ticket.png",
+    "text": [
+      "Frohe Weihnachten! Unter dem Baum liegt ein Pfotenticket. Damit wählst du am Wunschbrunnen frei ein Veli mit 5 Sternen. Es hat kein Ablaufdatum, du kannst dir also Zeit lassen.",
+      "Bis einschließlich 1. Januar 2027 bekommst du außerdem jeden Tag 1.800 Pawli zusätzlich zum normalen Tagesgeschenk. Öffne dafür einfach einmal am Tag das Spiel.",
+      "Falls du am 25. nicht dabei warst: Das Ticket liegt bis zum 1. Januar für dich bereit."
+    ]
+  },
+  {
+    "id": "2026-12-25-schnee",
+    "ab": "2026-12-25",
+    "art": "Neu",
+    "titel": "Schneeballschlacht!",
+    "kurz": "Zwei Veli, zwei Schneewälle und jede Menge Finten.",
+    "bild": "news/bilder/schnee.png",
+    "text": [
+      "Im neuen Minispiel tritt deine Begleitung gegen ein zufälliges Veli an. Hinter dem Wall ist sie sicher, zum Werfen muss sie kurz aufstehen.",
+      "Mit einer Finte aus Schneestaub lockst du die Gegenseite heraus, und dein nächster Wurf geht blitzschnell. Aber Vorsicht, sie kann das auch.",
+      "Santa Schnurr hat ein Geschenk dabei. Es fliegt in hohem Bogen über den Wall und trifft nur, wer sich dahinter versteckt."
+    ]
+  },
+  {
+    "id": "2026-12-25-wiese",
+    "ab": "2026-12-25",
+    "art": "Neu",
+    "titel": "Was es auf der Wiese Neues gibt",
+    "kurz": "Fährten-Dienst, echte Katzenlaute, zwei neue Stücke und etwas am Himmel.",
+    "bild": "news/bilder/wiese.png",
+    "text": [
+      "Im kleinen Haus mit dem Schild „MIAU“ kann ein Veli den Fährten-Dienst übernehmen. Es sammelt 24 Stunden lang die Hälfte der Pawli für dich ein.",
+      "Deine Veli miauen, gurren und schnurren jetzt richtig. Und zwischendurch erklingt die „Pfotensonate“, tagsüber meist die eine, nachts meist die andere Fassung.",
+      "Dein Profil findest du ab sofort oben links über deinen Namen. In der Fußleiste ist dafür Platz für Geschichten, die bald beginnen.",
+      "Und wenn du Glöckchen hörst: Schau auf den Schnee."
+    ]
+  }
 ]

@@ -3,6 +3,7 @@ import { CAT, THEMES } from '../data.js';
 import { drawCat, drawHero, prop, shadow } from '../sprites.js';
 import { HEART, blob, dot, label, line, shade, starPath } from '../draw/pen.js';
 import { pawAct, play } from '../sound.js';
+import { glow } from '../feuerwerk.js';
 import { TRACKS } from '../music-index.js';
 
 export const LEVELS = 20, HEARTS = 7;
@@ -59,17 +60,25 @@ export class Takt {
   constructor(o) {
     Object.assign(this, o); this.layout(o.H); this.beat = beatOf(o.level); this.notes = chart(o.level).map((n) => ({ ...n }));
     this.last = this.notes.at(-1).b; this.clock = -0.12; this.hearts = HEARTS; this.combo = this.best = this.perfect = this.good = 0; this.flying = []; this.swipe = [0, 0, 0, 0]; this.sad = [0, 0, 0, 0];
-    this.team = o.team.map((id) => CAT[id]); this.song = o.silent ? null : pawAct(songOf(o.level));
+    this.team = o.team.map((id) => CAT[id]); this.fire = [0, 0, 0, 0]; this.vorrat = o.team.includes('homura') ? 1 : 0; this.glut = !!this.vorrat; this.warm = -9; if (o.steuer) o.steuer.feuer = () => this.feuer(); this.song = o.silent ? null : pawAct(songOf(o.level));
   }
   layout(H) { this.H = H; this.y0 = H * 0.27; this.lh = Math.min(112, H * 0.13); this.floor = H * 0.94; }
   get done() { return this.perfect + this.good; }
   laneY(l) { return this.y0 + this.lh * (l + 0.86); }
   pointer(type, x, y) { if (type === 'down') this.hit(this.expert ? Math.max(0, Math.min(3, Math.floor((y - this.y0) / this.lh))) : -1); }
-  key(k, down) { if (!down) return; const l = ['1', '2', '3', '4'].indexOf(k); if (l >= 0) this.hit(this.expert ? l : -1); else if (!this.expert) this.hit(-1); }
+  /** Homuras Flammen, einmal je Runde: Auf jeder Bahn wehren sie die nächsten drei Störenfriede perfekt ab */
+  feuer() { if (!this.vorrat || this.waiting) return false; this.vorrat = 0; this.fire.fill(3); for (let i = 0; i < 4; i++) play('flamme', i); this.pop(W / 2, this.y0 + 4, 'Homuras Flammen!', true); return true; }
+  key(k, down) { if (!down) return; if (k === 'f') { this.feuer(); return; } const l = ['1', '2', '3', '4'].indexOf(k); if (l >= 0) this.hit(this.expert ? l : -1); else if (!this.expert) this.hit(-1); }
   hit(lane) {
     const now = this.clock / this.beat, near = this.notes.filter((n) => !n.hit && (lane < 0 || n.boss || n.lane === lane) && Math.abs(n.b - now) * this.beat < WINDOW).sort((a, b) => Math.abs(a.b - now) - Math.abs(b.b - now))[0];
+    // Kurz nach einer Flamme gilt ein Tippen noch dem Störenfried, den sie gerade erwischt hat
+    if (this.clock - this.warm < WINDOW && (!near || Math.abs(near.b - now) * this.beat > this.clock - this.warm)) return;
     if (!near) { if (lane >= 0) this.swipe[lane] = 0.16; return; }
-    const off = Math.abs(near.b - now) * this.beat, top = off < PERFECT; near.hit = true; this[top ? 'perfect' : 'good']++; this.combo++; this.best = Math.max(this.best, this.combo); play('hit');
+    this.treffer(near, Math.abs(near.b - now) * this.beat < PERFECT);
+  }
+  /** Störenfried abwehren. Brennt auf seiner Bahn eine Flamme, ist es immer perfekt */
+  treffer(near, top) {
+    if (this.fire[near.lane] > 0) { this.fire[near.lane]--; this.warm = this.clock; top = true; play('flamme', near.lane); this.funken = [...(this.funken ?? []), { x: HIT, y: this.laneY(near.lane), t: 0 }].slice(-6); } near.hit = true; this[top ? 'perfect' : 'good']++; this.combo++; this.best = Math.max(this.best, this.combo); play('hit');
     if (near.boss) { this.swipe.fill(0.2); this.shake = 0.18; } else this.swipe[near.lane] = 0.24;
     const y = near.boss ? this.laneY(2) - 20 : this.laneY(near.lane);
     this.pop(HIT + 34, y - 48, top ? 'Perfekt!' : 'Gut', true);
@@ -80,7 +89,8 @@ export class Takt {
     const q = this.song ? this.song.time() : null; this.waiting = q === undefined; if (this.waiting) return false;
     this.clock = q === null ? this.clock + dt : Math.abs(q - this.clock) > 0.25 ? q : this.clock + dt + (q - this.clock) * 0.12;
     const now = this.clock / this.beat; this.shake = Math.max(0, (this.shake ?? 0) - dt);
-    for (const n of this.notes) if (!n.hit && !n.miss && (now - n.b) * this.beat > WINDOW) { n.miss = n.hit = true; this.hearts--; this.combo = 0; if (n.boss) this.sad.fill(0.7); else this.sad[n.lane] = 0.8; this.flying.push({ kind: n.boss ? '' : n.kind, x: HIT - 20, y: this.laneY(n.lane), t: 0, away: true }); this.pop(60, this.laneY(n.lane) - 50, 'Verpasst', false); play('bad'); if (!n.boss && n.kind === 'staub' && !n.second) { const s = this.notes.find((m) => m.id === n.id + 1); s.hit = true; } }
+    for (const n of this.notes) if (!n.hit && this.fire[n.lane] > 0 && now >= n.b) this.treffer(n, true);
+    for (const f of this.funken ?? []) f.t += dt; for (const n of this.notes) if (!n.hit && !n.miss && (now - n.b) * this.beat > WINDOW) { n.miss = n.hit = true; this.hearts--; this.combo = 0; if (n.boss) this.sad.fill(0.7); else this.sad[n.lane] = 0.8; this.flying.push({ kind: n.boss ? '' : n.kind, x: HIT - 20, y: this.laneY(n.lane), t: 0, away: true }); this.pop(60, this.laneY(n.lane) - 50, 'Verpasst', false); play('bad'); if (!n.boss && n.kind === 'staub' && !n.second) { const s = this.notes.find((m) => m.id === n.id + 1); s.hit = true; } }
     for (let i = 0; i < 4; i++) { this.swipe[i] -= dt; this.sad[i] -= dt; }
     this.flying = this.flying.filter((f) => (f.t += dt) < 0.7);
     if (this.hearts <= 0) this.lost = true;
@@ -114,9 +124,12 @@ export class Takt {
     if (boss) { const d = boss.b - now, x = boss.no ? 0.15 + Math.min(0.5, Math.max(0, d)) * 0.8 : Math.max(0, pos(boss)[0]); if (x < 6) list.push({ y: this.laneY(2), f: () => { const X = HIT + 58 + x * CELL + Math.sin(t * 70) * (this.shake > 0 ? 5 : 0), y = this.laneY(2) + 16; shadow(g, X, y, 74); at(X, y - pulse * 4, () => { prop(g, 'sauger', 1.7); }); const w = 110, left = (10 - boss.no) / 10, b = new Path2D(); b.roundRect(X - w / 2, y - 196, w, 13, 7); blob(g, b, '#fff8e6', 2); g.save(); g.clip(b); g.fillStyle = '#d9484f'; g.fillRect(X - w / 2, y - 196, w * left, 13); g.restore(); } }); }
     list.sort((a, b) => a.y - b.y).forEach((o) => o.f());
     for (const f of this.flying) { if (!f.kind) continue; g.globalAlpha = 1 - f.t / 0.7; at(f.x + (f.away ? -f.t * 160 : f.t * 330), f.y - (f.away ? 0 : Math.sin(f.t * 4) * 90), () => { if (!f.away) { g.translate(0, -20); g.rotate(f.t * 13); g.translate(0, 20); } prop(g, f.kind, f.boss ? 1.7 : 1); }); if (!f.away && f.t < 0.25) for (let i = 0; i < 6; i++) { const a = i * 1.05, r = 14 + f.t * 170; blob(g, starPath(f.x + Math.cos(a) * r, f.y - 24 + Math.sin(a) * r, 7), '#ffe58a', 1.4); } g.globalAlpha = 1; }
+    // Homuras Flammen: so viele, wie auf der Bahn noch abwehren
+    this.fire.forEach((k, i) => { for (let j = 0; j < k; j++) { const a = t * 2.4 + (j / 3) * 6.283 + i, x = HIT + Math.cos(a) * 23, y = this.laneY(i) - 12 + Math.sin(a) * 9; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y - 8, 20, '#ff7a3c', 0.7); g.restore(); at(x, y + Math.sin(t * 9 + j) * 1.5, () => prop(g, 'glut'), 0.36); } });
+    for (const f of this.funken ?? []) if (f.t < 0.45) { const k = f.t / 0.45; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, f.x, f.y - 20, 30 + k * 50, '#ff8a48', 1 - k); g.restore(); }
     // Herzen und jubelnde Figur
     for (let i = 0; i < HEARTS; i++) at(22 + i * 24, y0 + high + 34, () => { g.scale(0.72, 0.72); blob(g, HEART, i < this.hearts ? '#e8596f' : 'rgba(255,250,240,.6)', 2.2); });
-    const lead = now * this.beat < 3; if (this.waiting) { label(g, 'Musik lädt …', 150, this.floor - 34, 24); return; } shadow(g, 326, this.floor, 30); at(326, this.floor, () => drawHero(g, this.hero, { t: this.clock * 1.2, arms: 'cheer', mood: 'happy' }), Math.min(1, H / 860));
-    if (lead && !this.expert) label(g, 'Tippe im Takt!', 150, this.floor - 34, 26); else if (lead) label(g, 'Tippe die Bahn!', 150, this.floor - 34, 26); else if (this.combo > 4) { label(g, `${this.combo}`, 150, this.floor - 34, 46 + pulse * 6, '#ffe08a'); label(g, 'am Stück', 150, this.floor - 8, 18); }
+    const lead = now * this.beat < 3, mx = this.glut ? 192 : 150; if (this.waiting) { label(g, 'Musik lädt …', 150, this.floor - 34, 24); return; } shadow(g, 326, this.floor, 30); at(326, this.floor, () => drawHero(g, this.hero, { t: this.clock * 1.2, arms: 'cheer', mood: 'happy' }), Math.min(1, H / 860));
+    if (lead && !this.expert) label(g, 'Tippe im Takt!', mx, this.floor - 34, 26); else if (lead) label(g, 'Tippe die Bahn!', mx, this.floor - 34, 26); else if (this.combo > 4) { label(g, `${this.combo}`, mx, this.floor - 34, 46 + pulse * 6, '#ffe08a'); label(g, 'am Stück', mx, this.floor - 8, 18); }
   }
 }

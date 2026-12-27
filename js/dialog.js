@@ -13,7 +13,7 @@ function dimmed(g, key, x, y, k, fn) {
 
 /** Zeilen aus js/story.js für talk() vorbereiten. veli: angesprochenes Veli, asked: befragte Veli */
 export function prepare(q, lines, { veli = q.npc.id, asked = [] } = {}) {
-  const fill = { veli: CAT[veli].name, v1: CAT[asked[0]]?.name, v2: CAT[asked[1]]?.name, v3: CAT[asked[2]]?.name, rest: q.talks > 1 && !asked.length ? `alle ${ZAHL[q.talks]}` : ZAHL[q.talks - asked.length] }, wer = { '?': q.npc.id, veli };
+  const fill = { veli: CAT[veli].name, v1: CAT[asked[0]]?.name, v2: CAT[asked[1]]?.name, v3: CAT[asked[2]]?.name, rest: q.talks > 1 && !asked.length ? `alle ${ZAHL[q.talks]}` : ZAHL[q.talks - asked.length] }, wer = { '?': q.npc.id, veli, v1: asked[0], v2: asked[1] };
   return lines.map(([who, mood, text]) => ({ who: wer[who] ?? who, mood, text: text.replace(/\{(veli|v[123]|rest)\}/g, (_, k) => fill[k] ?? ''), name: who === '?' ? '???' : undefined }));
 }
 
@@ -45,7 +45,7 @@ export function talk(s, lines, { left, right, hero, live, play, say, calm, done 
     if (shown < full.length) { shown = Math.min(full.length, shown + dt * SPEED); if ((blip -= dt) < 0 && /\p{L}/u.test(full[Math.floor(shown)] ?? '')) { play('silbe', l.who); blip = 0.085; } write(); }
     const floor = H - 26, speaking = shown < full.length;
     for (const [id, x, dir] of [[left, 106, 1], [other, 294, -1]]) {
-      const on = l.who === id, c = CAT[id], m = mood[id], k = (c ? 1.72 * ({ chonk: 0.82, longboi: 0.88 }[c.type] ?? 1) : 1.62) * (on ? 1 : 0.92);
+      const on = l.who === id, c = CAT[id], m = mood[id], k = (c ? 1.72 * ({ chonk: 0.82, longboi: 0.88, schaf: 0.86 }[c.type] ?? 1) : 1.62) * (on ? 1 : 0.92);
       const hop = calm || !on ? 0 : m === 'happy' && joy < 0.5 ? Math.sin((joy / 0.5) * Math.PI) * 16 : speaking ? Math.abs(Math.sin(t * 11)) * 2.4 : 0, shake = !calm && on && m === 'cross' && joy < 0.6 ? Math.sin(joy * 70) * 5 * (1 - joy / 0.6) : 0;
       const pose = m === 'sleep' ? { pose: 'sleep' } : { mood: m }, draw = (q) => (!c ? drawHero(q, hero, { t, mood: m, face: dir > 0 ? 1 : -1, arms: on && joy < 0.9 ? 'wave' : '' }) : drawCat(q, c, { t: t + (dir > 0 ? 0 : 1.7), hd: true, dir, ...pose }));
       shadow(g, x, floor, 62 * k * 0.6, 0.3); if (on) { g.save(); g.translate(x + shake, floor - hop); g.scale(k, k); draw(g); g.restore(); } else dimmed(g, dir, x, floor, k, draw);

@@ -1,4 +1,4 @@
-import { CAT, THEMES } from '../data.js';
+import { CAT, THEMES, TIERE, tierVon } from '../data.js';
 import { drawCat, drawCatWalk, drawHero, load, prop, shadow } from '../sprites.js';
 import { HEART, INK, blob, bubble, dot, label, line, shade } from '../draw/pen.js';
 import { Weather, drawBackdrop } from '../draw/scene.js';
@@ -10,7 +10,7 @@ import { Schnee } from './schnee.js';
 export const GAMES = {
   fische: { name: 'Fischregen', time: 30, how: 'Zieh deine Figur nach links und rechts. Dein Veli fängt die Fische im Korb. Goldfische zählen dreifach, alte Stiefel kosten zwei Punkte.', unit: 'Punkte', coins: (s) => Math.min(150, s * 3) },
   lauf: { name: 'Wollknäuel-Lauf', time: 40, how: 'Tippe zum Springen, tippe in der Luft noch einmal für den Doppelsprung. Sammle Wollknäuel und bleib mit deinen drei Herzen auf den Pfoten.', unit: 'Wollknäuel', coins: (s) => Math.min(150, s * 5) },
-  streicheln: { name: 'Streichelzeit', time: 30, how: 'Streichle dein Veli mit dem Finger, solange es schnurrt. Legt es die Ohren an, sofort loslassen, sonst verliert es die Laune.', unit: 'Schnurrherzen', coins: (s) => Math.min(150, s * 15) },
+  streicheln: { name: 'Streichelzeit', time: 30, how: 'Streichle dein Veli mit dem Finger, solange es das genießt. Macht es „Hm …“, sofort loslassen, sonst verliert es die Laune.', unit: 'Herzen', coins: (s) => Math.min(150, s * 15) },
   takt: { name: 'Pfotentakt', how: 'Störenfriede hüpfen im Takt der Musik auf dein Team zu. Tippe genau dann, wenn einer auf der roten Spalte landet.', note: `${LEVELS} Level, alle fünf wartet ein Endgegner.` },
   wahl: { name: 'Katzenwahl', how: 'Acht Veli, drei Runden. Gib deiner Kandidatin schnell, was sie sich wünscht, und sammle so Stimmen. Fähnchen verdoppeln fünf Sekunden lang alles. Liegst du zurück, hilft der Aufholbonus.', note: `Bis zu ${PRIZES.at(-1)} Pawli für den Wahlsieg.` },
   schnee: { name: 'Schneeballschlacht', how: 'Hinter dem Wall bist du sicher. Zum Werfen muss dein Veli kurz aufstehen, triff das andere, solange es draußen ist. Eine Finte aus Schneestaub lockt es heraus und macht deinen nächsten Wurf schneller, erst danach geht die nächste Finte.', note: 'Drei Leben für jede Seite. Fünf Treffer auf den Wall reißen ihn ein.' },
@@ -19,7 +19,7 @@ const W = 400; // logische Breite, die Höhe folgt dem Bildschirm
 const at = (g, x, y, s, f) => { g.save(); g.translate(x, y); g.scale(s, s); f(); g.restore(); };
 
 class Fische {
-  constructor(o) { Object.assign(this, o); this.x = this.goal = W / 2; this.items = []; this.spawn = 0.4; this.score = 0; this.phase = 0; this.dir = 0; this.happy = 0; this.floor = this.H * 0.86; this.wide = this.cat?.type === 'chonk' ? 1.32 : 1; }
+  constructor(o) { Object.assign(this, o); this.x = this.goal = W / 2; this.items = []; this.spawn = 0.4; this.score = 0; this.phase = 0; this.dir = 0; this.happy = 0; this.floor = this.H * 0.86; this.wide = this.cat?.type === 'chonk' ? 1.32 : 1; this.gold = this.cat?.type === 'spatz' ? 0.2 : 0.1; }
   pointer(type, x) { if (type !== 'up') this.goal = x; }
   key(k, down) { const d = k === 'arrowleft' || k === 'a' ? -1 : k === 'arrowright' || k === 'd' ? 1 : 0; if (d) this.push = down ? d : this.push === d ? 0 : this.push; }
   update(dt, left) {
@@ -29,7 +29,7 @@ class Fische {
     this.moving = Math.abs(d) > 4; this.dir = this.moving ? Math.sign(d) : 0; this.x += v * dt; this.phase += dt * 13;
     this.happy -= dt; this.spawn -= dt;
     const pace = 1 + (1 - left) * 0.7;
-    if (this.spawn < 0) { this.spawn = (0.62 + Math.random() * 0.25) / pace; const r = Math.random(); this.items.push({ x: 30 + Math.random() * (W - 60), y: this.H * 0.1, v: (170 + Math.random() * 60) * pace, k: r < 0.1 ? 'gold' : r < 0.3 ? 'boot' : 'fisch', a: Math.random() * 6 }); }
+    if (this.spawn < 0) { this.spawn = (0.62 + Math.random() * 0.25) / pace; const r = Math.random(); this.items.push({ x: 30 + Math.random() * (W - 60), y: this.H * 0.1, v: (170 + Math.random() * 60) * pace, k: r < this.gold ? 'gold' : r < this.gold + 0.2 ? 'boot' : 'fisch', a: Math.random() * 6 }); }
     const top = this.floor - 116;
     this.items = this.items.filter((i) => {
       const before = i.y; i.y += i.v * dt; i.a += dt * 2;
@@ -45,7 +45,7 @@ class Fische {
     at(g, this.x, this.floor, 0.95, () => {
       drawHero(g, this.hero, { t, phase: this.phase, moving: this.moving, face: this.dir < 0 ? 'left' : this.dir > 0 ? 'right' : 'down', arms: 'up', mood: this.happy > 0 ? 'happy' : '' });
       g.translate(0, -101 - (this.moving ? Math.abs(Math.cos(this.phase)) * 3 : 0));
-      at(g, 0, this.cat.type === 'smol' ? -18 : -8, 0.56, () => drawCat(g, this.cat, { t, mood: this.happy > 0 ? 'happy' : '' }));
+      at(g, 0, ['smol', 'spatz'].includes(this.cat.type) ? -18 : -8, 0.56, () => drawCat(g, this.cat, { t, mood: this.happy > 0 ? 'happy' : '' }));
       g.scale(this.wide, 1); blob(g, 'M-46 -20H46L36 8Q0 15 -36 8Z', '#c98d55'); blob(g, 'M-43 -14H43L40 -5Q0 2 -40 -5Z', '#dba86c', 0); line(g, 'M-40 -5Q0 2 40 -5M-22 -18L-18 9M0 -17V11M22 -18L18 9', '#94623a', 2); line(g, 'M-46 -20H46', '#f0cf98', 5);
     });
     for (const i of this.items) at(g, i.x, i.y, 1.15, () => { g.rotate(i.k === 'boot' ? i.a : -1.2 + Math.sin(i.a) * 0.4); prop(g, { boot: 'stiefel', gold: 'goldfisch', fisch: 'fisch' }[i.k]); });
@@ -92,7 +92,7 @@ class Lauf {
 }
 
 class Streicheln {
-  constructor(o) { Object.assign(this, o); this.score = 0; this.joy = 0; this.mood = 'gut'; this.timer = 3; this.hand = null; this.petting = 0; this.floor = this.H * 0.8; this.scale = Math.min(2.4, this.H / 330); this.hearts = []; this.hurt = 0; this.purr = this.cat?.type === 'floof' ? 0.06 : 0.045; this.warn = this.cat?.type === 'smol' ? 1.6 : 1; }
+  constructor(o) { Object.assign(this, o); this.score = 0; this.joy = 0; this.mood = 'gut'; this.timer = 3; this.hand = null; this.petting = 0; this.floor = this.H * 0.8; this.scale = Math.min(2.4, this.H / 330); this.hearts = []; this.hurt = 0; this.purr = this.cat?.type === 'floof' ? 0.06 : 0.045; this.warn = this.cat?.type === 'smol' ? 1.6 : 1; this.tier = TIERE[tierVon(this.cat?.id)]; }
   pointer(type, x, y) {
     if (type === 'up') { this.hand = null; return; }
     if (this.hand && type === 'move') this.stroke(Math.hypot(x - this.hand[0], y - this.hand[1]), x, y);
@@ -103,10 +103,10 @@ class Streicheln {
   stroke(d, x, y) {
     const s = this.scale; if (Math.abs(x - W / 2) > 52 * s || y > this.floor || y < this.floor - 116 * s || this.hurt > 0) return;
     this.petting = 0.18;
-    if (this.mood === 'mies') { this.joy = Math.max(0, this.joy - 45); this.hurt = 1.1; this.pop(W / 2, this.floor - 118 * s - 72, 'Fauch!', false); play('bad'); return; }
+    if (this.mood === 'mies') { this.joy = Math.max(0, this.joy - 45); this.hurt = 1.1; this.pop(W / 2, this.floor - 118 * s - 72, this.tier.nein, false); play('bad'); return; }
     this.joy += Math.min(d, 40) * this.purr;
     if (Math.random() < d / 160) this.hearts.push({ x: x + (Math.random() - 0.5) * 40, y: y - 20, t: 0 });
-    if (this.joy >= 100) { this.joy -= 100; this.score++; this.pop(W / 2, this.floor - 118 * s - 72, 'Purrr!', true); play('coin'); }
+    if (this.joy >= 100) { this.joy -= 100; this.score++; this.pop(W / 2, this.floor - 118 * s - 72, this.tier.froh, true); play('coin'); if (tierVon(this.cat.id) !== 'katze') play('froh', this.cat.id); }
   }
   update(dt, left) {
     this.timer -= dt; this.petting -= dt; this.hurt -= dt; purr(this.petting > 0 && this.mood !== 'mies' && this.hurt <= 0 ? 'schnurren' : '', this.cat.id);
@@ -121,7 +121,7 @@ class Streicheln {
     dot(g, W / 2, f + 3, 78 * s, 19 * s, '#8a5fa3', 2.4); dot(g, W / 2, f - 1, 68 * s, 15 * s, '#a57fc0'); dot(g, W / 2, f - 2, 56 * s, 11 * s, '#b996d0');
     at(g, 58, f + 34, 1.0, () => drawHero(g, this.hero, { t, arms: this.petting > 0 && !bad ? 'pet' : bad ? '' : 'wave', mood: this.petting > 0 && !bad ? 'happy' : '' }));
     at(g, W / 2 + (bad ? Math.sin(t * 50) * 1.5 : 0), f, s, () => drawCat(g, this.cat, { t, mood: bad ? 'cross' : this.petting > 0 ? 'happy' : '' }));
-    const top = f - 118 * s, say = bad ? 'Finger weg!' : this.mood === 'warnung' ? 'Hm …' : 'Schnurrr';
+    const top = f - 118 * s, say = bad ? 'Finger weg!' : this.mood === 'warnung' ? 'Hm …' : this.tier.wohl;
     g.font = '800 24px "Baloo 2"'; bubble(g, W / 2, top, g.measureText(say).width + 40, 42, bad ? '#d9525c' : this.mood === 'warnung' ? '#ffe08a' : '#fffaf0'); g.textAlign = 'center'; g.fillStyle = bad ? '#fff' : INK; g.fillText(say, W / 2, top - 21);
     const y = f + 66, bar = new Path2D(); bar.roundRect(100, y, 230, 20, 10); blob(g, bar, '#fffaf0', 2.2); g.save(); g.clip(bar); g.fillStyle = '#e8596f'; g.fillRect(100, y, 2.3 * this.joy, 20); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(100, y, 2.3 * this.joy, 6); g.restore(); at(g, 100, y + 9, 1.2, () => blob(g, HEART, '#e8596f', 2.2));
     for (const h of this.hearts) at(g, h.x, h.y - h.t * 60, 0.9, () => { g.globalAlpha = 1 - h.t; blob(g, HEART, '#f08a9c', 2); });
@@ -135,7 +135,7 @@ export function runGame(canvas, id, { hero, catId, theme, onTick, onEnd, ...opti
   const dpr = Math.min(2, devicePixelRatio || 1), g = canvas.getContext('2d'), def = GAMES[id];
   let k, H, back, ready = false, alive = true, t = 0, last = performance.now(), end = 0;
   const pops = [], HORIZON = { lauf: 0.7, takt: 0.24, wahl: 0.5, schnee: 0.42 };
-  load(['fisch', 'goldfisch', 'stiefel', 'wolle1', 'wolle2', 'wolle3', 'karton', 'stein', 'gurke', 'maus', 'kraehe', 'staub', 'sauger', 'fahne', 'napf', 'schneeball', 'geschenk', 'wall1', 'wall2', 'wall3'].map((n) => `welt/${n}`));
+  load(['fisch', 'goldfisch', 'stiefel', 'wolle1', 'wolle2', 'wolle3', 'karton', 'stein', 'gurke', 'maus', 'kraehe', 'staub', 'sauger', 'fahne', 'napf', 'schneeball', 'geschenk', 'wall1', 'wall2', 'wall3', 'glut'].map((n) => `welt/${n}`));
   const paint = () => { const b = back.getContext('2d'); b.setTransform(k, 0, 0, k, 0, 0); ready = drawBackdrop(b, W, H, theme, H * (HORIZON[id] ?? 0.72)); };
   const size = () => {
     canvas.width = Math.round(canvas.clientWidth * dpr); canvas.height = Math.round(canvas.clientHeight * dpr);

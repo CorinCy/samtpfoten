@@ -1,5 +1,5 @@
 // Alle Spielinhalte: Themen, Veli, Banner und Preise.
-// Veli heißen alle Wesen, die man sich am Wunschbrunnen wünschen kann (das Veli, die Veli). Bisher sind es lauter Katzen.
+// Veli heißen alle Wesen, die man sich am Wunschbrunnen wünschen kann (das Veli, die Veli). Die meisten sind Katzen, dazu kommen Eule, Sperling und Schaf (siehe TIERE).
 // Vahti heißt, wer über einen Wunschbrunnen wacht, also die Spielfigur.
 // Neue Katze = neuer Eintrag in CATS. Das Bild dazu liegt unter assets/katzen/<id>.png (siehe README).
 
@@ -19,6 +19,7 @@ export const THEMES = {
   sommer: { name: 'Sommer', accent: '#d9822b', deep: '#1f5563', sky: ['#5db6cf', '#d5efe6'], ground: '#e8cf94', ground2: '#dcc083', path: '#f4e3b8', leaf: ['#3f9a63', '#6fbd72'], fall: null, palm: true, from: [6, 1], to: [8, 31] },
   herbst: { name: 'Herbst', accent: '#c05f2c', deep: '#55291f', sky: ['#e8ad74', '#f9e4c4'], ground: '#b0a35a', ground2: '#a2954e', path: '#dcc08c', leaf: ['#cc6a30', '#e8a045'], fall: 'leaf', from: [9, 1], to: [11, 30] },
   weihnachten: { name: 'Weihnachten', accent: '#b93e49', deep: '#1d4438', sky: ['#24466a', '#8fabc8'], ground: '#dde6f1', ground2: '#c9d6e7', path: '#b7c3d8', leaf: ['#2c7558', '#4f9a72'], fall: 'snow', snow: true, xmas: true, holiday: true, season: 'winter', from: [12, 1], to: [12, 26] },
+  neujahr: { name: 'Neujahr', accent: '#c2413c', deep: '#46233f', sky: ['#6f86c4', '#fbd3b4'], ground: '#e3e8f0', ground2: '#d2dae8', path: '#c9bfc4', leaf: ['#3f7d63', '#6ba583'], fall: 'neujahr', snow: true, schrein: true, holiday: true, season: 'winter', from: [12, 27], to: [1, 10] },
   halloween: { name: 'Halloween', accent: '#d9742a', deep: '#38254f', sky: ['#3b2a5c', '#b56f92'], ground: '#7a8058', ground2: '#6d734d', path: '#ab9484', leaf: ['#6b4685', '#8f66a6'], fall: 'bat', spooky: true, holiday: true, season: 'herbst', from: [10, 15], to: [11, 1] },
 };
 
@@ -29,10 +30,19 @@ export const BANNERS = {
   sommer: { title: 'Strandpfoten', text: 'Sand zwischen den Krallen, Sonne im Fell.' },
   herbst: { title: 'Laubgeflüster', text: 'Was raschelt denn da im Blätterhaufen?' },
   weihnachten: { title: 'Weihnachtspfoten', text: 'Vier Pfoten unterm Tannenbaum.' },
+  neujahr: { title: 'Die erste Flamme des Jahres', text: 'Am Schrein beginnt das Jahr des Feuerschafs.' },
   halloween: { title: 'Spukmiezen', text: 'Süßes, Saures oder Streicheln?' },
 };
 
 // Katzentypen: Körperbau und Bewegungen stehen in tools/art/cat.js (BUILD, ACTS).
+/** Tierarten. froh, wohl, nein: was sie beim Streicheln sagen. Ihre Laute stehen in STIMMEN (js/sound.js), dort hat jede Art nur eigene */
+export const TIERE = {
+  katze: { name: 'Katze', froh: 'Purrr!', wohl: 'Schnurrr', nein: 'Fauch!' },
+  eule: { name: 'Eule', froh: 'Huhu!', wohl: 'Huuu …', nein: 'Klapp!' },
+  spatz: { name: 'Sperling', froh: 'Piep!', wohl: 'Tschilp …', nein: 'Zeter!' },
+  schaf: { name: 'Schaf', froh: 'Mäh!', wohl: 'Mmmäh …', nein: 'Bäh!' },
+};
+// tier: Tierart aus TIERE, ohne Angabe eine Katze
 // amp: Schrittlänge wie in BUILD, pace: Tempo in der Welt, w: Schattenbreite, perk: Stärke im Minispiel (abgefragt in js/games/index.js)
 export const TYPES = {
   klassik: { name: 'Klassiker', amp: 5.6, pace: 1, w: 30, text: 'Die Katze, wie man sie kennt. Putzt sich, döst als Brotlaib und tut, als wäre nichts gewesen.', perk: 'Glückspfote: Als Begleitung bringt sie 10 % mehr Pawli in jedem Minispiel.' },
@@ -41,7 +51,9 @@ export const TYPES = {
   floof: { name: 'Floof', amp: 4.6, pace: 0.88, w: 38, text: 'Neunzig Prozent Fell, zehn Prozent Katze. Wedelt majestätisch mit dem Schweif.', perk: 'Streichelzeit: schnurrt deutlich schneller.' },
   smol: { name: 'Smol Bean', amp: 4.4, pace: 1.12, w: 22, text: 'Klein, flink und für jedes Wollknäuel zu haben. Hüpft mehr, als sie läuft.', perk: 'Streichelzeit: warnt länger, bevor sie genug hat.' },
   zoomie: { name: 'Zoomie', amp: 8.6, pace: 1.3, w: 28, text: 'Lange Beine, große Ohren, kein Bremspedal. Wackelt kurz mit dem Po, dann ist sie weg.', perk: 'Wollknäuel-Lauf: springt in der Luft ein drittes Mal.' },
-  eule: { name: 'Eule', amp: 3.8, pace: 0.9, w: 30, text: 'Ein Vogel unter Katzen. Watschelt zu Fuß, plustert sich gern auf und dreht den Kopf einmal ganz nach hinten.', perk: 'Wollknäuel-Lauf: gleitet nach jedem Sprung langsam zu Boden.' },
+  schaf: { name: 'Schaf', tier: 'schaf', amp: 4.4, pace: 0.86, w: 40, text: 'Ganz viel Wolle, darunter ein ruhiges Herz. Schreitet bedächtig, kaut nachdenklich und lässt sich nie hetzen.', perk: 'Pfotentakt: ruft auf Knopfdruck Flammen herbei. In jeder Bahn wehren sie dreimal von selbst perfekt ab.' },
+  spatz: { name: 'Sperling', tier: 'spatz', amp: 3.4, pace: 1.06, w: 20, text: 'Klein, rund und immer in Bewegung. Hüpft lieber, als zu laufen, und plustert sich zu einer Kugel auf.', perk: 'Fischregen: bringt Glück, Goldfische fallen doppelt so oft.' },
+  eule: { name: 'Eule', tier: 'eule', amp: 3.8, pace: 0.9, w: 30, text: 'Ein Vogel unter Katzen. Watschelt zu Fuß, plustert sich gern auf und dreht den Kopf einmal ganz nach hinten.', perk: 'Wollknäuel-Lauf: gleitet nach jedem Sprung langsam zu Boden.' },
 };
 
 const cat = (id, name, type, theme, r, coat, c, eye, acc, text) => ({ id, name, type, theme, r, coat, c, eye, acc, text });
@@ -78,18 +90,26 @@ export const CATS = [
   cat('pilzi', 'Pilzi', 'chonk', 'herbst', 4, 'plain', ['#fbeedd', '#e2c9ab'], '#7a9e4a', ['mushroom'], 'Bitte nicht essen. Kuscheln ist erlaubt.'),
   cat('ahorna', 'Ahorna', 'floof', 'herbst', 5, 'tuxedo', ['#d9502a', '#fff0dc'], '#f0b429', ['cape:#8a2f22', 'leafcrown'], 'Färbt jedes Jahr persönlich die Wälder ein.'),
 
+  cat('mizore', 'Mizore', 'zoomie', 'neujahr', 4, 'plain', ['#fbfdff', '#b9d5ef'], '#4f9fe0', ['mizuhiki', 'kanzashi'], 'Hell wie frischer Schnee und ungefähr so still wie eine Lawine.'),
+  cat('suzu', 'Suzu', 'chonk', 'neujahr', 4, 'calico', ['#fffaf0', '#f2a14a', '#4b4150'], '#5fae5a', ['koban', 'bell:#d2383f'], 'Winkt das Glück herbei und lässt ihre Freunde nie im Stich.'),
+  { ...cat('homura', 'Homura', 'schaf', 'neujahr', 5, 'plain', ['#fff3e4', '#f0703a', '#6b4a4c', '#e9bd5a', '#c8323c'], '#f0912e', [], 'Hütet die heilige Flamme mit ernster Miene. Wer genau hinsieht, bemerkt sein warmes Lächeln.'), species: 'schaf' },
+
   cat('kuerbi', 'Kürbi', 'chonk', 'halloween', 3, 'tabby', ['#f59a45', '#cf6a1d'], '#6fbf3f', ['pumpkin'], 'Innen hohl? Frechheit. Innen ist Thunfisch.'),
   cat('buh', 'Buh', 'smol', 'halloween', 3, 'plain', ['#6a6280', '#4d4662'], '#8fe07a', ['ghosthood'], 'Erschrickt sich vor sich selbst am meisten.'),
   cat('mina', 'Hexe Mina', 'zoomie', 'halloween', 4, 'plain', ['#4c4360', '#393149'], '#b7e34a', ['witchhat', 'bow:#8b4fc0'], 'Im Kessel ist Suppe. Sagt sie.'),
   cat('miauzula', 'Graf Miauzula', 'longboi', 'halloween', 5, 'tuxedo', ['#443a55', '#f3ecf7'], '#f0414f', ['batwings', 'cape:#9c1f36', 'fangs', 'tophat'], 'Schläft den ganzen Tag. Wie alle Katzen, nur mit Stil.'),
 ];
 // Ko-Veli: ganz normale Veli, die aber nie aus dem Wunschbrunnen kommen. how: so schließen sie sich an, quest: Eintrag in QUESTS (js/story.js)
-// species 'vogel': Bilder aus tools/art/bird.js, c: [Gefieder, dunkle Federn, Bauch, Schnabel, Halstuch]
+// species: Körperbau, ohne Angabe eine Katze (tools/art/cat.js)
+// species 'vogel': Bilder aus tools/art/bird.js, c: [Gefieder, dunkle Federn, Bauch, Schnabel, Halstuch]; 'schaf': tools/art/sheep.js, c: [Wolle, Glut, Gesicht und Beine, Hörner, Kordel]
 export const CO_VELI = [
   { id: 'veluo', name: 'Veluo', type: 'eule', species: 'vogel', theme: 'alltag', r: 4, ko: true, quest: 'worte', how: 'Paralog „Geflügelte Worte“', c: ['#3f9b62', '#23664d', '#fbf0cf', '#f7bd2e', '#c8503c'], eye: '#ffb52e', acc: [], text: 'Reist durchs Land und bringt den Veli Sprachen bei. Geduld lernt er selbst noch.' },
+  { id: 'musubi', name: 'Musubi', type: 'spatz', species: 'vogel', theme: 'neujahr', r: 4, ko: true, quest: 'neujahr', how: 'Paralog „Der erste Wunsch“', c: ['#b0764a', '#5f3b30', '#fbf1e2', '#f0b04a', '#d2383f'], eye: '#4a2c30', acc: [], text: 'Knüpft Wünsche an rote Bänder und zählt vorsichtshalber dreimal nach, ob alle da sind.' },
 ];
 export const ALL = [...CATS, ...CO_VELI];
 export const CAT = Object.fromEntries(ALL.map((c) => [c.id, c]));
+/** Tierart eines Veli, Schlüssel aus TIERE */
+export const tierVon = (id) => TYPES[CAT[id]?.type]?.tier ?? 'katze';
 export const STARTER = 'mimi';
 
 const inRange = (d, { from, to }) => {

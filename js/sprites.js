@@ -48,7 +48,7 @@ export const load = (names) => Promise.all(names.map((n) => img(n).done));
 
 /* ---------- Umgebung ---------- */
 // Diese Stücke haben ein verschneites Gegenstück unter assets/welt/schnee/
-export const SNOWY = ['brunnen', 'teich', 'tor', 'tafel', 'buehne', 'laterne', 'zaun', 'bank', 'stein', 'beet', 'stumpf', 'wegweiser', 'laube', 'katzenhaus', 'fass', 'kiste', 'laden', 'brett', 'studio'];
+export const SNOWY = ['torii', 'schrein', 'essen', 'ema', 'toro', 'statue', 'zaunrot', 'brunnen', 'teich', 'tor', 'tafel', 'buehne', 'laterne', 'zaun', 'bank', 'stein', 'beet', 'stumpf', 'wegweiser', 'laube', 'katzenhaus', 'fass', 'kiste', 'laden', 'brett', 'studio'];
 /** Umgebungsbild am Standpunkt (0, 0) zeichnen */
 export function prop(g, name, s = 1) {
   const b = img(`welt/${name}`).bmp, [w, h, ox, oy] = WELT[name];
@@ -72,7 +72,7 @@ const CC = { w: 208, h: 208, k: 2.85, ox: 104, oy: 190 }, CU = 2.5; // CU: Spiel
 export const CAT_POSE = { sit: 40, blink: 41, happy: 42, cross: 43, side: 44, sideBlink: 45, sideHappy: 46, back: 47, sleep: 48, sleep2: 49, jump: 50, swipe: 51, swipe2: 52, dance: 53, dance2: 54, eat: 55, peace: 64, peace2: 65, uhr: 66, uhr2: 67, uhr3: 68, spiel: 58 };
 // Ruheanimationen je Typ: Zellen 56–59 (act) und 60–63 (act2), Bildfolge und Dauer eines Bildes
 const LOOP = [[0, 1, 2, 3], 0.2], SLOW = [[0, 1, 2, 3], 0.7], REACH = [[0, 1, 2, 2, 2, 2, 3, 0], 0.24];
-const PLAY = { klassik: [LOOP, SLOW], chonk: [[[0, 1, 2, 3], 0.17], SLOW], longboi: [REACH, [[0, 1, 2, 3], 0.45]], floof: [[[0, 1, 2, 3], 0.26], SLOW], smol: [[[0, 1, 2, 1], 0.17], [[0, 1, 2, 3], 0.15]], zoomie: [[[0, 1, 0, 1, 0, 1, 2, 3, 3], 0.13], REACH], eule: [[[0, 1, 2, 3, 3, 3, 2, 1, 0, 0], 0.17], [[0, 1, 2, 2, 1, 3], 0.36]] };
+const PLAY = { klassik: [LOOP, SLOW], chonk: [[[0, 1, 2, 3], 0.17], SLOW], longboi: [REACH, [[0, 1, 2, 3], 0.45]], floof: [[[0, 1, 2, 3], 0.26], SLOW], smol: [[[0, 1, 2, 1], 0.17], [[0, 1, 2, 3], 0.15]], zoomie: [[[0, 1, 0, 1, 0, 1, 2, 3, 3], 0.13], REACH], eule: [[[0, 1, 2, 3, 3, 3, 2, 1, 0, 0], 0.17], [[0, 1, 2, 2, 1, 3], 0.36]], spatz: [[[0, 1, 2, 1, 0, 0], 0.16], [[0, 1, 2, 2, 1, 3], 0.3]], schaf: [[[0, 1, 2, 3, 1, 2, 3, 0], 0.4], [[1, 2, 1, 2, 3, 0], 0.14]] };
 const actCell = (cat, i, t) => { const [seq, d] = (PLAY[cat.type] ?? PLAY.klassik)[i]; return 56 + i * 4 + seq[Math.floor(t / d) % seq.length]; };
 /** Weg je Schrittfolge: große Katzen machen große Schritte */
 export const catStride = (cat) => WALK.cat * (TYPES[cat.type].amp / 5.6);
